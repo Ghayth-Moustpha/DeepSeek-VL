@@ -1,5 +1,5 @@
 import torch
-from transformers import AutoModelForCausalLM, BitsAndBytesConfig
+from transformers import AutoModelForCausalLM
 from deepseek_vl.models import VLChatProcessor
 from deepseek_vl.utils.io import load_pil_images
 
@@ -35,7 +35,7 @@ prepare_inputs = vl_chat_processor(
     conversations=conversation,
     images=pil_images,
     force_batchify=True
-).to(vl_gpt.device)          # Move the whole object to GPU
+).to(vl_gpt.device)  
 
 # Cast image tensor to model's dtype (float16)
 prepare_inputs.pixel_values = prepare_inputs.pixel_values.to(vl_gpt.dtype)
@@ -46,10 +46,17 @@ outputs = vl_gpt.language_model.generate(
     inputs_embeds=inputs_embeds,
     attention_mask=prepare_inputs.attention_mask,
     pad_token_id=tokenizer.eos_token_id,
+    bos_token_id=tokenizer.bos_token_id,
+    eos_token_id=tokenizer.eos_token_id,
     max_new_tokens=500,
     do_sample=False,
     use_cache=True
 )
 
-answer = tokenizer.decode(outputs[0].cpu().tolist(), skip_special_tokens=True)
+answer = tokenizer.decode(
+    outputs[0].cpu().tolist(),
+    skip_special_tokens=True,
+    clean_up_tokenization_spaces=True,
+)
+answer = answer.replace("Ġ", " ").replace("Ċ", "\n").strip()
 print(answer)
