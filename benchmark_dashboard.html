@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BDD100K Benchmark Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100">
+  <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <header class="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <div>
+        <p class="text-sm uppercase tracking-[0.3em] text-cyan-400">BDD100K Evaluation</p>
+        <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Benchmark Dashboard</h1>
+        <p class="mt-2 max-w-3xl text-sm text-slate-300">
+          Load <code class="rounded bg-slate-800 px-1 py-0.5">summary.json</code> and
+          <code class="rounded bg-slate-800 px-1 py-0.5">results.json</code> to inspect metrics,
+          prediction distributions, and progress during long runs.
+        </p>
+      </div>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <label class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 shadow-xl">
+          <span class="mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-400">Summary JSON</span>
+          <input id="summaryFile" type="file" accept=".json,application/json" class="block w-full text-sm text-slate-200 file:mr-4 file:rounded-xl file:border-0 file:bg-cyan-500 file:px-4 file:py-2 file:font-medium file:text-slate-950 hover:file:bg-cyan-400" />
+        </label>
+        <label class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 shadow-xl">
+          <span class="mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-400">Results JSON</span>
+          <input id="resultsFile" type="file" accept=".json,application/json" class="block w-full text-sm text-slate-200 file:mr-4 file:rounded-xl file:border-0 file:bg-emerald-500 file:px-4 file:py-2 file:font-medium file:text-slate-950 hover:file:bg-emerald-400" />
+        </label>
+      </div>
+    </header>
+
+    <div class="mb-8 rounded-3xl border border-slate-800 bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 p-5 shadow-2xl">
+      <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <p class="text-sm font-medium text-slate-300">Data source</p>
+          <p id="statusText" class="mt-1 text-sm text-slate-400">Trying to auto-load local <code>summary.json</code> and <code>results.json</code> first. You can also load files manually above.</p>
+        </div>
+        <button id="reloadBtn" class="inline-flex items-center justify-center rounded-2xl border border-cyan-500/30 bg-cyan-500/10 px-4 py-2 text-sm font-semibold text-cyan-300 transition hover:bg-cyan-500/20">
+          Reload Local Files
+        </button>
+      </div>
+    </div>
+
+    <section class="mb-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4" id="topStats"></section>
+
+    <section class="mb-8 grid gap-6 xl:grid-cols-3">
+      <div class="rounded-3xl border border-slate-800 bg-slate-900/80 p-5 shadow-xl xl:col-span-2">
+        <div class="mb-4 flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-semibold">Task Accuracy</h2>
+            <p class="text-sm text-slate-400">Aggregate task performance from summary metrics.</p>
+          </div>
+        </div>
+        <div class="h-80">
+          <canvas id="taskAccuracyChart"></canvas>
+        </div>
+      </div>
+
+      <div class="rounded-3xl border border-slate-800 bg-slate-900/80 p-5 shadow-xl">
+        <h2 class="text-lg font-semibold">Task Invalid Rate</h2>
+        <p class="mb-4 text-sm text-slate-400">Shows parser or response-format failures.</p>
+        <div class="h-80">
+          <canvas id="invalidRateChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section class="mb-8 grid gap-6 xl:grid-cols-3">
+      <div class="rounded-3xl border border-slate-800 bg-slate-900/80 p-5 shadow-xl">
+        <h2 class="text-lg font-semibold">Sampled Scene Distribution</h2>
+        <div class="mt-4 h-72">
+          <canvas id="sceneDistributionChart"></canvas>
+        </div>
+      </div>
+      <div class="rounded-3xl border border-slate-800 bg-slate-900/80 p-5 shadow-xl">
+        <h2 class="text-lg font-semibold">Sampled Weather Distribution</h2>
+        <div class="mt-4 h-72">
+          <canvas id="weatherDistributionChart"></canvas>
+        </div>
+      </div>
+      <div class="rounded-3xl border border-slate-800 bg-slate-900/80 p-5 shadow-xl">
+        <h2 class="text-lg font-semibold">Sampled Time-of-Day Distribution</h2>
+        <div class="mt-4 h-72">
+          <canvas id="timeofdayDistributionChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section class="mb-8 grid gap-6 xl:grid-cols-2">
+      <div class="rounded-3xl border border-slate-800 bg-slate-900/80 p-5 shadow-xl">
+        <h2 class="text-lg font-semibold">Object Presence Accuracy by Category</h2>
+        <p class="mb-4 text-sm text-slate-400">Per-category object-presence accuracy from the summary file.</p>
+        <div class="h-80">
+          <canvas id="objectAccuracyChart"></canvas>
+        </div>
+      </div>
+      <div class="rounded-3xl border border-slate-800 bg-slate-900/80 p-5 shadow-xl">
+        <h2 class="text-lg font-semibold">Prediction Output Distribution</h2>
+        <p class="mb-4 text-sm text-slate-400">Based on the loaded results file.</p>
+        <div class="mb-3">
+          <select id="predictionTaskSelect" class="w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-slate-100 focus:border-cyan-400 focus:outline-none">
+            <option value="scene_classification">Scene</option>
+            <option value="weather_classification">Weather</option>
+            <option value="timeofday_classification">Time Of Day</option>
+            <option value="traffic_light_state">Traffic Light State</option>
+            <option value="drivable_area_presence">Drivable Area</option>
+          </select>
+        </div>
+        <div class="h-80">
+          <canvas id="predictionDistributionChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section class="mb-8 rounded-3xl border border-slate-800 bg-slate-900/80 p-5 shadow-xl">
+      <div class="mb-4 flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <h2 class="text-lg font-semibold">Task Metrics Table</h2>
+          <p class="text-sm text-slate-400">Quick scan of eligibility, correctness, and error rates.</p>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-800 text-sm">
+          <thead>
+            <tr class="text-left text-slate-400">
+              <th class="px-3 py-3 font-medium">Task</th>
+              <th class="px-3 py-3 font-medium">Eligible</th>
+              <th class="px-3 py-3 font-medium">Correct</th>
+              <th class="px-3 py-3 font-medium">Accuracy</th>
+              <th class="px-3 py-3 font-medium">Invalid</th>
+              <th class="px-3 py-3 font-medium">Invalid Rate</th>
+            </tr>
+          </thead>
+          <tbody id="metricsTableBody" class="divide-y divide-slate-800"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="grid gap-6 xl:grid-cols-2">
+      <div class="rounded-3xl border border-slate-800 bg-slate-900/80 p-5 shadow-xl">
+        <h2 class="text-lg font-semibold">Run Details</h2>
+        <div id="runDetails" class="mt-4 space-y-2 text-sm text-slate-300"></div>
+      </div>
+      <div class="rounded-3xl border border-slate-800 bg-slate-900/80 p-5 shadow-xl">
+        <h2 class="text-lg font-semibold">Object Presence Detail</h2>
+        <div id="objectDetail" class="mt-4 space-y-2 text-sm text-slate-300"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const charts = {};
+    let summaryData = null;
+    let resultsData = null;
+
+    const chartDefaults = {
+      color: "#cbd5e1",
+      borderColor: "rgba(148, 163, 184, 0.18)",
+      font: {
+        family: "ui-sans-serif, system-ui, sans-serif",
+      },
+    };
+    Chart.defaults.plugins.legend.labels.color = "#cbd5e1";
+    Chart.defaults.plugins.tooltip.backgroundColor = "rgba(15, 23, 42, 0.95)";
+    Chart.defaults.plugins.tooltip.titleColor = "#f8fafc";
+    Chart.defaults.plugins.tooltip.bodyColor = "#cbd5e1";
+    Chart.defaults.scale.grid.color = "rgba(148, 163, 184, 0.12)";
+    Chart.defaults.scale.ticks.color = "#cbd5e1";
+    Chart.defaults.color = "#cbd5e1";
+
+    function setStatus(message) {
+      document.getElementById("statusText").innerHTML = message;
+    }
+
+    async function readJsonFile(file) {
+      return JSON.parse(await file.text());
+    }
+
+    async function tryAutoLoad() {
+      try {
+        const [summaryResp, resultsResp] = await Promise.all([
+          fetch("./summary.json", { cache: "no-store" }),
+          fetch("./results.json", { cache: "no-store" }),
+        ]);
+        if (!summaryResp.ok || !resultsResp.ok) {
+          throw new Error("Local fetch failed");
+        }
+        summaryData = await summaryResp.json();
+        resultsData = await resultsResp.json();
+        setStatus("Loaded local <code>summary.json</code> and <code>results.json</code> successfully.");
+        renderDashboard();
+      } catch (error) {
+        setStatus("Auto-load did not succeed. If you opened the page directly from disk, use the file pickers above or serve the folder with a local web server.");
+      }
+    }
+
+    function destroyChart(id) {
+      if (charts[id]) {
+        charts[id].destroy();
+      }
+    }
+
+    function createBarChart(id, labels, values, label, color, horizontal = false) {
+      destroyChart(id);
+      charts[id] = new Chart(document.getElementById(id), {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{
+            label,
+            data: values,
+            borderRadius: 12,
+            backgroundColor: color,
+            borderColor: color,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          indexAxis: horizontal ? "y" : "x",
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: horizontal ? undefined : 1,
+            },
+            x: horizontal ? {
+              beginAtZero: true,
+              max: 1,
+            } : undefined,
+          },
+          plugins: {
+            legend: { display: false },
+          },
+        },
+      });
+    }
+
+    function createDoughnutChart(id, labels, values, colors) {
+      destroyChart(id);
+      charts[id] = new Chart(document.getElementById(id), {
+        type: "doughnut",
+        data: {
+          labels,
+          datasets: [{
+            data: values,
+            backgroundColor: colors,
+            borderWidth: 0,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "62%",
+        },
+      });
+    }
+
+    function formatPercent(value) {
+      if (value === null || value === undefined) return "N/A";
+      return `${(value * 100).toFixed(1)}%`;
+    }
+
+    function statCard(title, value, subtitle) {
+      return `
+        <div class="rounded-3xl border border-slate-800 bg-slate-900/80 p-5 shadow-xl">
+          <p class="text-sm font-medium text-slate-400">${title}</p>
+          <p class="mt-3 text-3xl font-bold tracking-tight text-white">${value}</p>
+          <p class="mt-2 text-sm text-slate-400">${subtitle}</p>
+        </div>
+      `;
+    }
+
+    function getSummaryTask(taskName) {
+      return summaryData?.tasks?.[taskName] || null;
+    }
+
+    function renderTopStats() {
+      const complete = summaryData.complete ? "Complete" : "In Progress";
+      const taskCount = Object.keys(summaryData.tasks || {}).length;
+      const topStats = document.getElementById("topStats");
+      topStats.innerHTML = [
+        statCard("Processed Images", String(summaryData.processed_images ?? summaryData.num_images ?? 0), `${summaryData.total_planned_images ?? summaryData.num_images ?? 0} planned`),
+        statCard("Run Status", complete, "Updates as checkpoint files are written"),
+        statCard("Tasks", String(taskCount), "Tasks available in the loaded summary"),
+        statCard("Checkpoint Accuracy", formatPercent(getSummaryTask("timeofday_classification")?.accuracy), "Current time-of-day accuracy"),
+      ].join("");
+    }
+
+    function renderMetricsTable() {
+      const tbody = document.getElementById("metricsTableBody");
+      const rows = [];
+      for (const [taskName, metrics] of Object.entries(summaryData.tasks || {})) {
+        if (taskName === "object_presence") {
+          rows.push(`
+            <tr>
+              <td class="px-3 py-3 font-medium text-white">${taskName}</td>
+              <td class="px-3 py-3 text-slate-300">-</td>
+              <td class="px-3 py-3 text-slate-300">-</td>
+              <td class="px-3 py-3 text-slate-300">${formatPercent(metrics.macro_accuracy)}</td>
+              <td class="px-3 py-3 text-slate-300">-</td>
+              <td class="px-3 py-3 text-slate-300">-</td>
+            </tr>
+          `);
+          continue;
+        }
+        rows.push(`
+          <tr>
+            <td class="px-3 py-3 font-medium text-white">${taskName}</td>
+            <td class="px-3 py-3 text-slate-300">${metrics.eligible ?? "N/A"}</td>
+            <td class="px-3 py-3 text-slate-300">${metrics.correct ?? "N/A"}</td>
+            <td class="px-3 py-3 text-slate-300">${formatPercent(metrics.accuracy)}</td>
+            <td class="px-3 py-3 text-slate-300">${metrics.invalid ?? "N/A"}</td>
+            <td class="px-3 py-3 text-slate-300">${formatPercent(metrics.invalid_rate)}</td>
+          </tr>
+        `);
+      }
+      tbody.innerHTML = rows.join("");
+    }
+
+    function renderRunDetails() {
+      const config = resultsData?.config || {};
+      const summary = summaryData || {};
+      const details = [
+        ["Model", config.model_path || "N/A"],
+        ["Split", config.split || "N/A"],
+        ["Processed Images", String(summary.processed_images ?? summary.num_images ?? 0)],
+        ["Total Planned Images", String(summary.total_planned_images ?? summary.num_images ?? 0)],
+        ["Checkpoint JSONL", config.checkpoint_jsonl || "N/A"],
+        ["Results File", config.out || "N/A"],
+        ["Summary File", config.summary_out || "N/A"],
+        ["Dataset Root", config.bdd_root || "N/A"],
+      ];
+      document.getElementById("runDetails").innerHTML = details.map(([label, value]) => `
+        <div class="flex flex-col gap-1 rounded-2xl border border-slate-800 bg-slate-950/70 px-4 py-3">
+          <span class="text-xs uppercase tracking-wide text-slate-500">${label}</span>
+          <span class="break-all text-sm text-slate-200">${value}</span>
+        </div>
+      `).join("");
+    }
+
+    function renderObjectDetail() {
+      const perCategory = summaryData?.tasks?.object_presence?.per_category || {};
+      document.getElementById("objectDetail").innerHTML = Object.entries(perCategory).map(([category, metrics]) => `
+        <div class="rounded-2xl border border-slate-800 bg-slate-950/70 px-4 py-3">
+          <div class="flex items-center justify-between gap-3">
+            <span class="font-medium text-white">${category}</span>
+            <span class="text-sm text-cyan-300">${formatPercent(metrics.accuracy)}</span>
+          </div>
+          <div class="mt-2 grid grid-cols-2 gap-2 text-xs text-slate-400">
+            <span>TP: ${metrics.tp ?? 0}</span>
+            <span>FP: ${metrics.fp ?? 0}</span>
+            <span>FN: ${metrics.fn ?? 0}</span>
+            <span>TN: ${metrics.tn ?? 0}</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderCharts() {
+      const tasks = summaryData.tasks || {};
+      const accuracyTasks = Object.entries(tasks)
+        .filter(([name]) => name !== "object_presence")
+        .map(([name, metrics]) => ({ name, value: metrics.accuracy ?? 0 }));
+      accuracyTasks.push({
+        name: "object_presence",
+        value: tasks.object_presence?.macro_accuracy ?? 0,
+      });
+
+      createBarChart(
+        "taskAccuracyChart",
+        accuracyTasks.map(item => item.name),
+        accuracyTasks.map(item => item.value),
+        "Accuracy",
+        "rgba(34, 211, 238, 0.75)"
+      );
+
+      const invalidTasks = Object.entries(tasks)
+        .filter(([name]) => name !== "object_presence")
+        .map(([name, metrics]) => ({ name, value: metrics.invalid_rate ?? 0 }));
+      createBarChart(
+        "invalidRateChart",
+        invalidTasks.map(item => item.name),
+        invalidTasks.map(item => item.value),
+        "Invalid Rate",
+        "rgba(251, 146, 60, 0.75)"
+      );
+
+      const sceneDist = summaryData.sampled_distributions?.scene || {};
+      createDoughnutChart(
+        "sceneDistributionChart",
+        Object.keys(sceneDist),
+        Object.values(sceneDist),
+        ["#22d3ee", "#38bdf8", "#818cf8", "#c084fc", "#f472b6", "#f59e0b"]
+      );
+
+      const weatherDist = summaryData.sampled_distributions?.weather || {};
+      createDoughnutChart(
+        "weatherDistributionChart",
+        Object.keys(weatherDist),
+        Object.values(weatherDist),
+        ["#34d399", "#10b981", "#2dd4bf", "#60a5fa", "#f59e0b", "#f43f5e", "#64748b"]
+      );
+
+      const timeDist = summaryData.sampled_distributions?.timeofday || {};
+      createDoughnutChart(
+        "timeofdayDistributionChart",
+        Object.keys(timeDist),
+        Object.values(timeDist),
+        ["#fbbf24", "#38bdf8", "#a78bfa", "#f87171"]
+      );
+
+      const objectMetrics = summaryData.tasks?.object_presence?.per_category || {};
+      createBarChart(
+        "objectAccuracyChart",
+        Object.keys(objectMetrics),
+        Object.values(objectMetrics).map(metric => metric.accuracy ?? 0),
+        "Object Accuracy",
+        "rgba(16, 185, 129, 0.75)",
+        true
+      );
+
+      updatePredictionDistributionChart();
+    }
+
+    function updatePredictionDistributionChart() {
+      if (!resultsData?.results) return;
+      const task = document.getElementById("predictionTaskSelect").value;
+      const counts = {};
+      for (const result of resultsData.results) {
+        const prediction = result?.predictions?.[task];
+        const value = prediction?.value ?? "unknown";
+        counts[value] = (counts[value] || 0) + 1;
+      }
+      const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+      createBarChart(
+        "predictionDistributionChart",
+        entries.map(([label]) => label),
+        entries.map(([, value]) => value),
+        "Predictions",
+        "rgba(129, 140, 248, 0.78)"
+      );
+    }
+
+    function renderDashboard() {
+      if (!summaryData || !resultsData) return;
+      renderTopStats();
+      renderMetricsTable();
+      renderRunDetails();
+      renderObjectDetail();
+      renderCharts();
+    }
+
+    document.getElementById("summaryFile").addEventListener("change", async (event) => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      summaryData = await readJsonFile(file);
+      setStatus("Loaded summary file manually. Load the results file too if you want prediction distribution charts.");
+      renderDashboard();
+    });
+
+    document.getElementById("resultsFile").addEventListener("change", async (event) => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      resultsData = await readJsonFile(file);
+      setStatus("Loaded results file manually. If summary data is also loaded, the full dashboard will render.");
+      renderDashboard();
+    });
+
+    document.getElementById("predictionTaskSelect").addEventListener("change", updatePredictionDistributionChart);
+    document.getElementById("reloadBtn").addEventListener("click", tryAutoLoad);
+
+    tryAutoLoad();
+  </script>
+</body>
+</html>
