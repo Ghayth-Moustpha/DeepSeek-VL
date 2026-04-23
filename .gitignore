@@ -257,11 +257,11 @@ $RECYCLE.BIN/
 *.lzma
 *.cab
 *.xar
-
+/bddx_frames
 # Packing-only formats
 *.iso
 *.tar
-
+/deepseek_on_BDDX/BDDX_Processed
 # Package management formats
 *.dmg
 *.xpi
