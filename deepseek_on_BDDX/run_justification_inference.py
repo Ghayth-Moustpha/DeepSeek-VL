@@ -1,6 +1,7 @@
 import argparse
 import json
 import random
+import re
 import time
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -160,6 +161,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default=20,
         help="Number of benchmark ids to flag for manual review.",
     )
+    parser.add_argument(
+        "--self-correct",
+        action="store_true",
+        help="Run one corrective retry when the first answer looks like captioning or misses the target format.",
+    )
     return parser
 
 
@@ -200,17 +206,23 @@ def select_frame_indices(
         return []
 
     if fallback_level >= 1:
-        base_positions = [0.25, 0.75]
         frame_count = min(2, total_frames)
+        if frame_count == 1:
+            return [0]
+        positions = [0.25, 0.75][:frame_count]
     elif mode == "first_n":
         frame_count = min(target_frames, total_frames)
         return list(range(frame_count))
     else:
-        base_positions = [0.10, 0.35, 0.65, 0.90]
-        frame_count = min(target_frames, total_frames, len(base_positions))
+        frame_count = min(target_frames, total_frames)
+        if frame_count == 1:
+            positions = [0.5]
+        else:
+            positions = [i / (frame_count - 1) for i in range(frame_count)]
+            positions = [0.10 + (0.90 - 0.10) * position for position in positions]
 
     indices = []
-    for position in base_positions[:frame_count]:
+    for position in positions:
         index = min(total_frames - 1, max(0, round((total_frames - 1) * position)))
         if index not in indices:
             indices.append(index)
@@ -288,14 +300,76 @@ def is_cuda_oom(exc: Exception) -> bool:
     return "out of memory" in message or "cuda oom" in message
 
 
+def preferred_prefix_for_action(action: str) -> str:
+    lower_action = action.lower()
+    goal_actions = [
+        "turn",
+        "merge",
+        "enter",
+        "continue",
+        "move",
+        "veer",
+        "change lane",
+        "pull",
+    ]
+    if any(token in lower_action for token in goal_actions):
+        return "to"
+    return "because"
+
+
+def normalize_generated_text(text: str, action: str) -> str:
+    normalized = text.strip()
+    if not normalized:
+        return normalized
+
+    prefix = preferred_prefix_for_action(action)
+    lower_text = normalized.lower()
+
+    caption_openers = [
+        "the image shows",
+        "the image is",
+        "this image",
+        "the scene shows",
+        "the scene is",
+    ]
+    if any(lower_text.startswith(opener) for opener in caption_openers):
+        return normalized
+
+    if lower_text.startswith("justification:"):
+        normalized = normalized.split(":", 1)[1].strip()
+        lower_text = normalized.lower()
+
+    if lower_text.startswith("because") or lower_text.startswith("to "):
+        return normalized
+
+    return f"{prefix} {normalized}".strip()
+
+
+def is_space_collapsed(text: str) -> bool:
+    stripped = text.strip()
+    if not stripped:
+        return False
+
+    words = stripped.split()
+    if len(words) <= 2:
+        # Catch cases like "because Theimagesshowsacardriving..."
+        long_alpha_runs = re.findall(r"[A-Za-z]{18,}", stripped)
+        return bool(long_alpha_runs)
+
+    total_letters = sum(char.isalpha() for char in stripped)
+    if total_letters < 20:
+        return False
+
+    long_alpha_runs = re.findall(r"[A-Za-z]{18,}", stripped)
+    return bool(long_alpha_runs)
+
+
 def validate_output(text: str, max_justification_words: int) -> Tuple[bool, List[str]]:
     reasons = []
     stripped = text.strip()
 
     if not stripped:
         reasons.append("empty")
-    if "Justification:" not in stripped:
-        reasons.append("missing_justification_section")
     if len(stripped.split()) > max_justification_words + 20:
         reasons.append("too_long")
 
@@ -308,9 +382,24 @@ def validate_output(text: str, max_justification_words: int) -> Tuple[bool, List
     if any(marker in lower_text for marker in boilerplate_markers):
         reasons.append("boilerplate")
 
-    visible_count = lower_text.count("- ")
-    if "visible evidence:" not in lower_text or visible_count == 0:
-        reasons.append("missing_evidence_points")
+    if not (lower_text.startswith("because") or lower_text.startswith("to ")):
+        reasons.append("missing_prefix")
+
+    caption_openers = [
+        "the image shows",
+        "the image is",
+        "this image",
+        "the scene shows",
+        "the scene is",
+    ]
+    if any(lower_text.startswith(opener) for opener in caption_openers):
+        reasons.append("caption_style")
+
+    corrupted_markers = ["ã", "æ", "ï¼", "Ģ", "Ĥ", "ä»"]
+    if any(marker in stripped for marker in corrupted_markers):
+        reasons.append("corrupted_text")
+    if is_space_collapsed(stripped):
+        reasons.append("space_collapsed")
 
     return len(reasons) == 0, reasons
 
@@ -320,6 +409,32 @@ def trim_answer(text: str, max_words: int) -> str:
     if len(words) <= max_words:
         return text.strip()
     return " ".join(words[:max_words]).strip()
+
+
+def should_self_correct(validation_errors: List[str]) -> bool:
+    retryable_errors = {
+        "missing_prefix",
+        "caption_style",
+        "boilerplate",
+        "space_collapsed",
+    }
+    return any(error in retryable_errors for error in validation_errors)
+
+
+def build_self_correction_prompt(
+    action: str,
+    previous_answer: str,
+) -> str:
+    prefix = preferred_prefix_for_action(action)
+    return (
+        f'The previous answer did not follow the task for the action "{action}".\n'
+        "Rewrite it as one short driving justification using only visible evidence from the frames.\n"
+        "Do not describe the whole scene.\n"
+        f'Start the answer with "{prefix}".\n'
+        "Return only the corrected justification.\n\n"
+        f"Previous answer: {previous_answer}\n"
+        f"Corrected justification: {prefix}"
+    )
 
 
 def build_generation_config(args: argparse.Namespace, retry_step: int) -> Dict[str, object]:
@@ -342,6 +457,7 @@ def maybe_run_quality_pass(
     model_wrapper: DeepSeekVLWrapper,
     conversation: List[Dict],
     args: argparse.Namespace,
+    action: str,
 ) -> Optional[Dict[str, object]]:
     if args.generation_profile != "quality_pass" or args.memory_profile != "quality":
         return None
@@ -355,6 +471,7 @@ def maybe_run_quality_pass(
         repetition_penalty=1.05,
         use_cache=True,
     )
+    sampled["text"] = normalize_generated_text(sampled["text"], action)
     sampled["text"] = trim_answer(sampled["text"], args.max_justification_words + 10)
     sampled["valid"], sampled["validation_errors"] = validate_output(
         sampled["text"],
@@ -441,14 +558,46 @@ def run_inference_attempt(
         conversation=conversation,
         **build_generation_config(args, retry_step=0),
     )
+    primary["text"] = normalize_generated_text(primary["text"], action)
     primary["text"] = trim_answer(primary["text"], args.max_justification_words + 10)
     primary["valid"], primary["validation_errors"] = validate_output(
         primary["text"],
         args.max_justification_words,
     )
     primary["generation_mode"] = "deterministic"
+    primary["self_corrected"] = False
+    primary["initial_text"] = primary["text"]
 
-    alternate = maybe_run_quality_pass(model_wrapper, conversation, args)
+    if args.self_correct and not primary["valid"] and should_self_correct(primary["validation_errors"]):
+        correction_conversation = [
+            {
+                "role": "User",
+                "content": build_self_correction_prompt(action, primary["text"]),
+                "images": frames,
+            },
+            {"role": "Assistant", "content": ""},
+        ]
+        corrected = model_wrapper.generate(
+            conversation=correction_conversation,
+            **build_generation_config(args, retry_step=0),
+        )
+        corrected["text"] = normalize_generated_text(corrected["text"], action)
+        corrected["text"] = trim_answer(corrected["text"], args.max_justification_words + 10)
+        corrected["valid"], corrected["validation_errors"] = validate_output(
+            corrected["text"],
+            args.max_justification_words,
+        )
+        corrected["generation_mode"] = "self_corrected"
+        corrected["self_corrected"] = True
+        corrected["initial_text"] = primary["initial_text"]
+        corrected["self_correction_prompt"] = correction_conversation[0]["content"]
+        corrected["space_collapsed"] = is_space_collapsed(corrected["text"])
+        if not corrected["space_collapsed"] and (
+            corrected["valid"] or len(corrected["validation_errors"]) <= len(primary["validation_errors"])
+        ):
+            primary = corrected
+
+    alternate = maybe_run_quality_pass(model_wrapper, conversation, args, action)
     chosen = choose_best_candidate(primary, alternate)
     chosen["prompt_used"] = user_prompt
     chosen["conversation"] = conversation
@@ -657,7 +806,9 @@ def main() -> None:
                 "ground_truth_action": gt_action,
                 "ground_truth_justification": gt_justification,
                 "generated_justification": generated_text,
+                "initial_generated_justification": payload.get("initial_text"),
                 "prompt_used": payload["prompt_used"],
+                "self_correction_prompt": payload.get("self_correction_prompt"),
                 "num_frames": len(success_payload["selected_frames"]),
                 "frame_paths": success_payload["selected_frames"],
                 "selected_frame_indices": success_payload["selected_indices"],
@@ -669,6 +820,7 @@ def main() -> None:
                 "generation_tokens": payload["generated_token_count"],
                 "output_word_count": word_count,
                 "generation_mode": payload["generation_mode"],
+                "self_corrected": payload.get("self_corrected", False),
                 "validation_passed": payload["valid"],
                 "validation_errors": payload["validation_errors"],
                 "used_max_new_tokens": success_payload["used_max_new_tokens"],
