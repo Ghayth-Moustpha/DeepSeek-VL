@@ -1,75 +1,173 @@
-# deepseek_wrapper.py
+import importlib.util
+from typing import Dict, List, Optional
+
 import torch
-from transformers import AutoModelForCausalLM
 from deepseek_vl.models import VLChatProcessor
 from deepseek_vl.utils.io import load_pil_images
-from typing import List, Dict
+from transformers import AutoModelForCausalLM
+
+try:
+    from PIL import Image
+
+    RESAMPLE_LANCZOS = Image.Resampling.LANCZOS
+except (ImportError, AttributeError):
+    Image = None
+    RESAMPLE_LANCZOS = None
+
 
 class DeepSeekVLWrapper:
-    """Wrapper for DeepSeek-VL model to simplify inference."""
-    def __init__(self, model_path: str = "deepseek-ai/deepseek-vl-1.3b-chat", device_map: str = "auto"):
+    """Wrapper for DeepSeek-VL model with low-VRAM inference controls."""
+
+    def __init__(
+        self,
+        model_path: str = "deepseek-ai/deepseek-vl-1.3b-chat",
+        device_map: str = "auto",
+        load_in_8bit: bool = False,
+        offload_folder: Optional[str] = None,
+        offload_state_dict: bool = False,
+        max_memory: Optional[Dict] = None,
+        image_scale: float = 1.0,
+        memory_profile: str = "low_vram",
+    ):
         self.model_path = model_path
         self.device_map = device_map
+        self.load_in_8bit = load_in_8bit
+        self.offload_folder = offload_folder
+        self.offload_state_dict = offload_state_dict
+        self.max_memory = max_memory
+        self.image_scale = image_scale
+        self.memory_profile = memory_profile
         self.processor = None
         self.tokenizer = None
         self.model = None
         self._load_model()
 
-    def _load_model(self):
+    def _bitsandbytes_available(self) -> bool:
+        return importlib.util.find_spec("bitsandbytes") is not None
+
+    def _resize_pil_images(self, pil_images: List) -> List:
+        """Optionally downscale loaded PIL images before processor encoding."""
+        if self.image_scale == 1.0 or Image is None:
+            return pil_images
+
+        resized_images = []
+        for image in pil_images:
+            width, height = image.size
+            resized_width = max(1, int(width * self.image_scale))
+            resized_height = max(1, int(height * self.image_scale))
+            resized_images.append(
+                image.resize((resized_width, resized_height), RESAMPLE_LANCZOS)
+            )
+        return resized_images
+
+    def _load_model(self) -> None:
         print(f"Loading DeepSeek-VL model from {self.model_path}...")
         self.processor = VLChatProcessor.from_pretrained(self.model_path)
         self.tokenizer = self.processor.tokenizer
 
+        load_in_8bit = self.load_in_8bit and self._bitsandbytes_available()
+        if self.load_in_8bit and not load_in_8bit:
+            print("bitsandbytes not available; falling back to float16 loading.")
+
+        from_pretrained_kwargs = {
+            "device_map": self.device_map,
+            "trust_remote_code": True,
+        }
+
+        if self.max_memory is not None:
+            from_pretrained_kwargs["max_memory"] = self.max_memory
+
+        if load_in_8bit:
+            from_pretrained_kwargs["load_in_8bit"] = True
+        else:
+            from_pretrained_kwargs["torch_dtype"] = torch.float16
+
+        if self.offload_folder:
+            from_pretrained_kwargs["offload_folder"] = self.offload_folder
+            from_pretrained_kwargs["offload_state_dict"] = self.offload_state_dict
+
         self.model = AutoModelForCausalLM.from_pretrained(
             self.model_path,
-            torch_dtype=torch.float16,
-            device_map=self.device_map,
-            trust_remote_code=True
+            **from_pretrained_kwargs,
         )
         self.model.eval()
         print("Model loaded successfully.")
 
-    def generate(self, conversation: List[Dict], max_new_tokens: int = 600) -> str:
+    def _cleanup_tensors(self, *objects) -> None:
+        for obj in objects:
+            if obj is not None:
+                del obj
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
+    def generate(
+        self,
+        conversation: List[Dict],
+        max_new_tokens: int = 96,
+        do_sample: bool = False,
+        temperature: Optional[float] = None,
+        top_p: Optional[float] = None,
+        repetition_penalty: float = 1.05,
+        use_cache: bool = True,
+    ) -> Dict[str, object]:
         """
         Generate a response from the model given a conversation.
-        conversation format: [
-            {"role": "User", "content": "...", "images": ["path1.jpg", ...]},
-            {"role": "Assistant", "content": ""}
-        ]
+        Returns both decoded text and light metadata for result logging.
         """
-        # Load all images from the conversation
-        pil_images = load_pil_images(conversation)
+        pil_images = None
+        prepare_inputs = None
+        inputs_embeds = None
+        outputs = None
 
-        # Prepare inputs
-        prepare_inputs = self.processor(
-            conversations=conversation,
-            images=pil_images,
-            force_batchify=True
-        ).to(self.model.device)
+        try:
+            with torch.inference_mode():
+                pil_images = load_pil_images(conversation)
+                pil_images = self._resize_pil_images(pil_images)
 
-        prepare_inputs.pixel_values = prepare_inputs.pixel_values.to(self.model.dtype)
+                prepare_inputs = self.processor(
+                    conversations=conversation,
+                    images=pil_images,
+                    force_batchify=True,
+                ).to(self.model.device)
 
-        # Generate
-        inputs_embeds = self.model.prepare_inputs_embeds(**prepare_inputs)
-        outputs = self.model.language_model.generate(
-            inputs_embeds=inputs_embeds,
-            attention_mask=prepare_inputs.attention_mask,
-            pad_token_id=self.tokenizer.eos_token_id,
-            bos_token_id=self.tokenizer.bos_token_id,
-            eos_token_id=self.tokenizer.eos_token_id,
-            max_new_tokens=max_new_tokens,
-            do_sample=False,
-            use_cache=True
-        )
+                prepare_inputs.pixel_values = prepare_inputs.pixel_values.to(self.model.dtype)
+                inputs_embeds = self.model.prepare_inputs_embeds(**prepare_inputs)
 
-        # Decode
-        answer = self.tokenizer.decode(
-            outputs[0].cpu().tolist(),
-            skip_special_tokens=True,
-            clean_up_tokenization_spaces=True,
-        )
-        # Clean up special artifacts
-        answer = answer.replace("Ġ", " ").replace("Ċ", "\n").strip()
-        if answer.startswith("Justification:"):
-            answer = answer[len("Justification:"):].strip()
-        return answer
+                gen_kwargs = {
+                    "inputs_embeds": inputs_embeds,
+                    "attention_mask": prepare_inputs.attention_mask,
+                    "pad_token_id": self.tokenizer.eos_token_id,
+                    "bos_token_id": self.tokenizer.bos_token_id,
+                    "eos_token_id": self.tokenizer.eos_token_id,
+                    "max_new_tokens": max_new_tokens,
+                    "do_sample": do_sample,
+                    "use_cache": use_cache,
+                    "repetition_penalty": repetition_penalty,
+                }
+                if do_sample:
+                    if temperature is not None:
+                        gen_kwargs["temperature"] = temperature
+                    if top_p is not None:
+                        gen_kwargs["top_p"] = top_p
+
+                outputs = self.model.language_model.generate(**gen_kwargs)
+
+                answer = self.tokenizer.decode(
+                    outputs[0].cpu().tolist(),
+                    skip_special_tokens=True,
+                    clean_up_tokenization_spaces=True,
+                )
+                answer = answer.replace("Ġ", " ").replace("Ċ", "\n").strip()
+                return {
+                    "text": answer,
+                    "generated_token_count": int(outputs.shape[-1]),
+                }
+        finally:
+            self._cleanup_tensors(outputs, inputs_embeds, prepare_inputs, pil_images)
+
+    def close(self) -> None:
+        if self.model is not None:
+            del self.model
+            self.model = None
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
