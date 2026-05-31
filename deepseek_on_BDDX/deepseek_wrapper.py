@@ -22,21 +22,21 @@ class DeepSeekVLWrapper:
         self,
         model_path: str = "deepseek-ai/deepseek-vl-1.3b-chat",
         device_map: str = "auto",
-        load_in_8bit: bool = False,
         offload_folder: Optional[str] = None,
         offload_state_dict: bool = False,
         max_memory: Optional[Dict] = None,
         image_scale: float = 1.0,
         memory_profile: str = "low_vram",
+        load_in_8bit: bool = False,
     ):
         self.model_path = model_path
         self.device_map = device_map
-        self.load_in_8bit = load_in_8bit
         self.offload_folder = offload_folder
         self.offload_state_dict = offload_state_dict
         self.max_memory = max_memory
         self.image_scale = image_scale
         self.memory_profile = memory_profile
+        self.load_in_8bit = load_in_8bit
         self.processor = None
         self.tokenizer = None
         self.model = None
@@ -65,22 +65,25 @@ class DeepSeekVLWrapper:
         self.processor = VLChatProcessor.from_pretrained(self.model_path)
         self.tokenizer = self.processor.tokenizer
 
-        load_in_8bit = self.load_in_8bit and self._bitsandbytes_available()
-        if self.load_in_8bit and not load_in_8bit:
-            print("bitsandbytes not available; falling back to float16 loading.")
 
         from_pretrained_kwargs = {
             "device_map": self.device_map,
             "trust_remote_code": True,
         }
 
+        # Support bitsandbytes 8-bit loading when requested and available
+        if self.load_in_8bit:
+            if self._bitsandbytes_available():
+                from_pretrained_kwargs["load_in_8bit"] = True
+            else:
+                print("Warning: bitsandbytes not available; falling back to non-8bit load.")
+
         if self.max_memory is not None:
             from_pretrained_kwargs["max_memory"] = self.max_memory
-
-        if load_in_8bit:
-            from_pretrained_kwargs["load_in_8bit"] = True
         else:
-            from_pretrained_kwargs["torch_dtype"] = torch.float16
+            # prefer fp16 when not using 8-bit
+            if not from_pretrained_kwargs.get("load_in_8bit", False):
+                from_pretrained_kwargs["torch_dtype"] = torch.float16
 
         if self.offload_folder:
             from_pretrained_kwargs["offload_folder"] = self.offload_folder

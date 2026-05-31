@@ -48,31 +48,90 @@ class JustificationPromptBuilder:
             return self.examples_pool
         return random.sample(self.examples_pool, self.num_examples)
 
-    def build(self, action: str, num_frames: int) -> str:
-        """
-        Build the user prompt.
-        - action: ground truth action (e.g., "The car is stopped")
-        - num_frames: number of image placeholders to insert
-        """
-        image_tags = " ".join(["<image_placeholder>"] * num_frames)
+    def _build_examples_text(self, action: str) -> str:
         examples_text = ""
-
-        if self.prompt_style == "compact_with_example":
+        if self.prompt_style in ("compact_with_example", "rag_driver"):
             examples = self._get_examples(action)
             if examples:
+                # Use a single compact one-line example to mimic RAG-driver style
                 example = examples[0]
-                examples_text = (
-                    "Reference example from the same action class:\n"
-                    f"Action: {example['action']}\n"
-                    f"Justification: {example['justification']}\n\n"
-                )
+                examples_text = f"Ex1 — Action: {example['action']}; Justif: {example['justification']}\n"
+        return examples_text
+    def build_with_retrieved_examples(self, action: str, num_frames: int, retrieved: list) -> str:
+        """Build prompt text including externally retrieved examples.
 
-        prompt = (
-            f'Explain briefly why the vehicle action is "{action}" based on these frames.\n'
-            "Use only what is visible in the images.\n\n"
-            f"{examples_text}"
-            f"Action: {action}\n"
+        `retrieved` is a list of (example_id, {"action":..., "justification":...})
+        """
+        image_tags = self._build_image_tags(num_frames)
+        examples_text = ""
+        if retrieved:
+            # produce compact one-line examples (RAG-driver style)
+            parts = []
+            for i, (ex_id, ex) in enumerate(retrieved, start=1):
+                a = ex.get("action", "").replace("\n", " ")
+                j = ex.get("justification", "").replace("\n", " ")
+                parts.append(f"Ex{i} — Action: {a}; Justif: {j}")
+            examples_text = "\n".join(parts) + "\n"
+
+        if examples_text:
+            return (
+                f"{examples_text}"
+                f"{image_tags}\n"
+                "Write one concise factual justification (do not invent facts).\n"
+                f"Why {action}? Answer:"
+            )
+        return f"{image_tags}\nWrite one concise factual justification (do not invent facts).\nWhy {action}? Answer:"
+    
+    def replace_car_with_ego(self, action: str) -> str:
+        """Replace 'the car' with 'the ego car' (case‑sensitive, first occurrence)."""
+        # If the string starts with "The car", insert "ego " after "The "
+        if action.startswith("The car"):
+            return action.replace("The car", "The ego car", 1)
+        # Otherwise replace any 'the car'
+        return action.replace("the car", "the ego car")
+
+    def _build_image_tags(self, num_frames: int) -> str:
+        image_tags = " ".join(["<image_placeholder>"] * num_frames)
+        return image_tags
+
+    def build(self, action: str, num_frames: int) -> str:
+        image_tags = self._build_image_tags(num_frames)
+        if self.prompt_style == "improved":
+            return f"{image_tags}\nWhy {action}?"
+
+        examples_text = self._build_examples_text(action)
+        if examples_text:
+            return (
+                f"{examples_text}"
+                f"{image_tags}\n"
+                f"Why {action}? Answer:"
+            )
+        return f"{image_tags}\n Why {action}? Answer:"
+
+    def build_evidence_prompt(self, action: str, num_frames: int) -> str:
+        """
+        Build a prompt for extracting short visual evidence before the final answer.
+        """
+        image_tags = self._build_image_tags(num_frames)
+        return (
+            f'Inspect the frames for the vehicle action "{action}".\n'
+            "List 2 to 5 short evidence points using only visible facts from the frames.\n"
+            "Keep each evidence point short and concrete.\n\n"
             f"Frames: {image_tags}\n"
+            "Evidence:\n"
+            "- "
+        )
+
+    def build_final_from_evidence_prompt(self, action: str, evidence_text: str) -> str:
+        """
+        Build a prompt for producing the final justification from a hidden evidence pass.
+        """
+        examples_text = self._build_examples_text(action)
+        return (
+            f'Use the evidence below to justify the vehicle action "{action}".\n'
+            "Write exactly one short driving justification.\n"
+            "Return only the final justification.\n\n"
+            f"{examples_text}"
+            f"Visible evidence:\n{evidence_text.strip()}\n\n"
             "Justification:"
         )
-        return prompt
