@@ -1,6 +1,7 @@
 import json
 import csv
 import torch
+import random 
 from deepseek_on_BDDX.bddx_reader import BDDXFramesReader
 from deepseek_on_BDDX.deepseek_wrapper import DeepSeekVLWrapper
 
@@ -25,7 +26,7 @@ vl_wrapper = DeepSeekVLWrapper(
     offload_folder="./offload",
     offload_state_dict=True,
     max_memory={0: "5.6GB", "cpu": "16GB"},
-    image_scale=1,           \
+    image_scale=1,
     memory_profile="low_vram",
 )
 
@@ -38,9 +39,7 @@ for idx, (video_id, video_data) in enumerate(bddx_reader):
     if idx >= num_videos_to_test:
         break
 
-    # Take first N frames
-    # frames = video_data["frames"][:num_of_frames_to_use] 
-    # use ramdom N frames 
+    # use random N frames 
     frames = random.sample(video_data["frames"], num_of_frames_to_use)
     action = video_data["action"]
     ground_truth_justification = video_data["justification"]
@@ -58,7 +57,6 @@ for idx, (video_id, video_data) in enumerate(bddx_reader):
     ]
 
     try:
-        
         payload = vl_wrapper.generate(
             conversation=conversation,
             max_new_tokens=128,          
@@ -68,7 +66,6 @@ for idx, (video_id, video_data) in enumerate(bddx_reader):
         answer = payload["text"].strip()
 
         # --- Force immediate memory release ---
-        # Delete any remaining temporary tensors
         if torch.cuda.is_available():
             torch.cuda.synchronize()
             torch.cuda.empty_cache()
@@ -92,7 +89,6 @@ for idx, (video_id, video_data) in enumerate(bddx_reader):
             "ground_truth_action": action,
             "ground_truth_justification": ground_truth_justification
         })
-        # Clean up even on error
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
 
@@ -115,4 +111,4 @@ with open(output_csv, "w", newline="", encoding="utf-8") as f:
         ])
 print(f"📁 Results saved to {output_csv}")
 
-print("\n🎉 All done! Compare 'model_justification' vs 'ground_truth_justification'.")
+print("\n🎉 All done! Compare 'model_justification' vs 'ground_truth_justification'.") 
