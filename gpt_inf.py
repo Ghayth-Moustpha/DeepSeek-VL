@@ -3,20 +3,19 @@ import csv
 import re
 import torch
 import numpy as np
+import time
+from collections import defaultdict
 
 from sentence_transformers import SentenceTransformer
-
 from deepseek_on_BDDX.bddx_reader import BDDXFramesReader
 from deepseek_on_BDDX.deepseek_wrapper import DeepSeekVLWrapper
 
-
 # =====================================================
-# Configuration
+# CONFIG
 # =====================================================
 
 model_path = "deepseek-ai/deepseek-vl-1.3b-chat"
-
-num_videos_to_test = 50
+num_videos_to_test = 100
 num_of_frames_to_use = 4
 
 output_json = "results.json"
@@ -25,9 +24,8 @@ output_csv = "results.csv"
 num_choices = 4
 rag_top_k = 3
 
-
 # =====================================================
-# Load Dataset
+# DATASET
 # =====================================================
 
 bddx_reader = BDDXFramesReader(
@@ -35,7 +33,6 @@ bddx_reader = BDDXFramesReader(
 )
 
 all_items = []
-
 for vid, data in bddx_reader:
     all_items.append({
         "video_id": vid,
@@ -47,9 +44,8 @@ bddx_reader = BDDXFramesReader(
     "deepseek_on_BDDX/BDDX_Processed/bddx_dataset.json"
 )
 
-
 # =====================================================
-# Embedding Retrieval Index
+# RETRIEVAL
 # =====================================================
 
 print("Building retrieval index...")
@@ -82,44 +78,21 @@ def retrieve_similar_examples(action, current_idx, k=3):
     )
 
     similarities = corpus_embeddings @ query_embedding
-
     similarities[current_idx] = -1
-
     top_indices = similarities.argsort()[-k:][::-1]
 
-    examples = []
-
-    for idx in top_indices:
-        examples.append({
-            "action": all_items[idx]["action"],
-            "justification": all_items[idx]["justification"],
-            "score": float(similarities[idx])
-        })
-
-    return examples
+    return [
+        {
+            "action": all_items[i]["action"],
+            "justification": all_items[i]["justification"],
+            "score": float(similarities[i])
+        }
+        for i in top_indices
+    ]
 
 
 # =====================================================
-# Temporal Frame Sampling
-# =====================================================
-
-def sample_frames_temporally(frames, n_frames):
-
-    if len(frames) <= n_frames:
-        return frames
-
-    indices = np.linspace(
-        0,
-        len(frames) - 1,
-        n_frames,
-        dtype=int
-    )
-
-    return [frames[i] for i in indices]
-
-
-# =====================================================
-# Load DeepSeek-VL
+# MODEL
 # =====================================================
 
 vl_wrapper = DeepSeekVLWrapper(
@@ -127,21 +100,24 @@ vl_wrapper = DeepSeekVLWrapper(
     device_map="auto",
     offload_folder="./offload",
     offload_state_dict=True,
-    max_memory={
-        0: "5.6GB",
-        "cpu": "16GB"
-    },
+    max_memory={0: "5.6GB", "cpu": "16GB"},
     image_scale=1,
-    memory_profile="low_vram", 
-    
+    memory_profile="low_vram",
 )
 
-results = []
-correct_count = 0
+# =====================================================
+# METRICS STORAGE (ADDED)
+# =====================================================
 
+results = []
+latencies = []
+correct_count = 0
+confusion = defaultdict(lambda: defaultdict(int))
+
+start_time = time.perf_counter()
 
 # =====================================================
-# Evaluation Loop
+# LOOP
 # =====================================================
 
 for idx, (video_id, video_data) in enumerate(bddx_reader):
@@ -150,25 +126,16 @@ for idx, (video_id, video_data) in enumerate(bddx_reader):
         break
 
     current_idx = next(
-        (
-            i for i, item in enumerate(all_items)
-            if item["video_id"] == video_id
-        ),
+        (i for i, item in enumerate(all_items) if item["video_id"] == video_id),
         idx
     )
 
-    frames = sample_frames_temporally(
-        video_data["frames"],
-        num_of_frames_to_use
-    )
+    frames = video_data["frames"][:num_of_frames_to_use]
 
     action = video_data["action"]
     correct_justification = video_data["justification"]
 
-    all_justifications = [
-        item["justification"]
-        for item in all_items
-    ]
+    all_justifications = [item["justification"] for item in all_items]
 
     wrong_justifications = np.random.choice(
         [j for j in all_justifications if j != correct_justification],
@@ -177,16 +144,9 @@ for idx, (video_id, video_data) in enumerate(bddx_reader):
     ).tolist()
 
     options = [correct_justification] + wrong_justifications
-
     np.random.shuffle(options)
 
-    correct_letter = chr(
-        65 + options.index(correct_justification)
-    )
-
-    # =================================================
-    # Retrieval
-    # =================================================
+    correct_letter = chr(65 + options.index(correct_justification))
 
     retrieved_examples = retrieve_similar_examples(
         action,
@@ -195,33 +155,22 @@ for idx, (video_id, video_data) in enumerate(bddx_reader):
     )
 
     example_text = ""
-
     for i, ex in enumerate(retrieved_examples):
-
         example_text += f"""
 
 Example {i+1}
-
 Action:
 {ex['action']}
-
 Justification:
 {ex['justification']}
 """
 
-    placeholders = " ".join(
-        ["<image_placeholder>"] * len(frames)
-    )
-
-    # =================================================
-    # Improved Prompt
-    # =================================================
+    placeholders = " ".join(["<image_placeholder>"] * len(frames))
 
     prompt = f"""
 You are an autonomous driving reasoning expert.
 
 Below are similar examples from the dataset:
-
 {example_text}
 
 Current Driver Action:
@@ -230,52 +179,23 @@ Current Driver Action:
 Driving Frames:
 {placeholders}
 
-Analyze the scene carefully.
-
 Choose the most likely justification.
 
-Options:
-
 A. {options[0]}
-
 B. {options[1]}
-
 C. {options[2]}
-
 D. {options[3]}
 
-Think step-by-step.
-
-Finish with:
-
-Answer: A
-
-or
-
-Answer: B
-
-or
-
-Answer: C
-
-or
-
-Answer: D
+Answer ONLY A, B, C, or D.
 """
 
     conversation = [
-        {
-            "role": "User",
-            "content": prompt,
-            "images": frames
-        },
-        {
-            "role": "Assistant",
-            "content": ""
-        }
+        {"role": "User", "content": prompt, "images": frames},
+        {"role": "Assistant", "content": ""}
     ]
 
     try:
+        t0 = time.perf_counter()
 
         payload = vl_wrapper.generate(
             conversation=conversation,
@@ -285,136 +205,97 @@ Answer: D
             use_cache=True,
         )
 
+        latency = time.perf_counter() - t0
+        latencies.append(latency)
+
         raw_answer = payload["text"].strip()
 
-        match = re.search(
-            r"Answer:\s*([ABCD])",
-            raw_answer,
-            re.IGNORECASE
-        )
+        match = re.search(r"([ABCD])", raw_answer.upper())
+        model_choice = match.group(1) if match else "UNKNOWN"
 
-        if match:
-            model_choice = match.group(1).upper()
-        else:
-
-            letters = re.findall(
-                r"\b([ABCD])\b",
-                raw_answer.upper()
-            )
-
-            if letters:
-                model_choice = letters[-1]
-            else:
-                model_choice = "UNKNOWN"
-
-        is_correct = (
-            model_choice == correct_letter
-        )
+        is_correct = (model_choice == correct_letter)
 
         if is_correct:
             correct_count += 1
 
+        confusion[correct_letter][model_choice] += 1
+
         results.append({
             "video_id": video_id,
-            "action": action,
-            "correct_letter": correct_letter,
-            "model_answer": model_choice,
-            "is_correct": is_correct,
-            "ground_truth": correct_justification,
-            "retrieved_examples": retrieved_examples,
-            "raw_output": raw_answer
+            "gt": correct_letter,
+            "pred": model_choice,
+            "correct": is_correct,
+            "latency": latency
         })
 
-        print(
-            f"[{idx+1}/{num_videos_to_test}] "
-            f"{video_id[:12]} "
-            f"Pred={model_choice} "
-            f"GT={correct_letter} "
-            f"{'✓' if is_correct else '✗'}"
-        )
+        print(f"[{idx+1}/{num_videos_to_test}] {video_id[:10]} | {model_choice} | {correct_letter} | {'✓' if is_correct else '✗'}")
 
     except Exception as e:
-
-        print(
-            f"Error processing {video_id}: {e}"
-        )
-
-        results.append({
-            "video_id": video_id,
-            "error": str(e)
-        })
-
-        if torch.cuda.is_available():
-            torch.cuda.empty_cache()
-
+        print(f"Error: {e}")
+        results.append({"video_id": video_id, "error": str(e)})
 
 # =====================================================
-# Metrics
+# FINAL METRICS
 # =====================================================
 
-accuracy = (
-    correct_count / len(results) * 100
-    if results else 0
-)
+valid = [r for r in results if "correct" in r]
+accuracy = correct_count / len(valid) if valid else 0
 
-print("\n" + "=" * 60)
-print("FINAL RESULTS")
-print("=" * 60)
+# latency stats
+lat = np.array(latencies)
+lat_mean = float(np.mean(lat)) if len(lat) else 0
+lat_p95 = float(np.percentile(lat, 95)) if len(lat) else 0
+lat_p99 = float(np.percentile(lat, 99)) if len(lat) else 0
 
-print(f"Videos       : {len(results)}")
-print(f"Correct      : {correct_count}")
-print(f"Accuracy     : {accuracy:.2f}%")
-print(f"Random       : 25.00%")
-print(f"Gain         : {accuracy - 25:.2f}%")
+# confusion matrix metrics
+labels = ["A", "B", "C", "D"]
 
-print("=" * 60)
+precision = {}
+recall = {}
+f1 = {}
 
+for l in labels:
+    tp = confusion[l][l]
+    fp = sum(confusion[x][l] for x in labels if x != l)
+    fn = sum(confusion[l][x] for x in labels if x != l)
 
-# =====================================================
-# Save JSON
-# =====================================================
-
-with open(
-    output_json,
-    "w",
-    encoding="utf-8"
-) as f:
-    json.dump(
-        results,
-        f,
-        indent=2,
-        ensure_ascii=False
+    precision[l] = tp / (tp + fp) if (tp + fp) > 0 else 0
+    recall[l] = tp / (tp + fn) if (tp + fn) > 0 else 0
+    f1[l] = (
+        2 * precision[l] * recall[l] / (precision[l] + recall[l])
+        if (precision[l] + recall[l]) > 0 else 0
     )
 
+macro_f1 = sum(f1.values()) / len(f1)
+
+total_time = time.perf_counter() - start_time
+throughput = len(valid) / total_time if total_time > 0 else 0
 
 # =====================================================
-# Save CSV
+# PRINT RESULTS
 # =====================================================
 
-with open(
-    output_csv,
-    "w",
-    newline="",
-    encoding="utf-8"
-) as f:
+print("\n================ FINAL RESULTS ================\n")
+print(f"Accuracy     : {accuracy*100:.2f}%")
+print(f"Latency mean : {lat_mean:.3f}s")
+print(f"P95 latency  : {lat_p95:.3f}s")
+print(f"P99 latency  : {lat_p99:.3f}s")
+print(f"Macro F1     : {macro_f1:.3f}")
+print(f"Throughput   : {throughput:.2f} samples/sec")
 
+print("\nPer-class F1:")
+for l in labels:
+    print(f"{l}: P={precision[l]:.2f} R={recall[l]:.2f} F1={f1[l]:.2f}")
+
+# =====================================================
+# SAVE
+# =====================================================
+
+with open(output_json, "w") as f:
+    json.dump(results, f, indent=2)
+
+with open(output_csv, "w", newline="") as f:
     writer = csv.writer(f)
-
-    writer.writerow([
-        "video_id",
-        "model_answer",
-        "correct_letter",
-        "is_correct"
-    ])
-
+    writer.writerow(["video_id", "gt", "pred", "correct", "latency"])
     for r in results:
-
-        writer.writerow([
-            r.get("video_id"),
-            r.get("model_answer"),
-            r.get("correct_letter"),
-            r.get("is_correct")
-        ])
-
-print(f"\nSaved to {output_json}")
-print(f"Saved to {output_csv}")
+        writer.writerow([r.get("video_id"), r.get("gt"), r.get("pred"), r.get("correct"), r.get("latency")])
