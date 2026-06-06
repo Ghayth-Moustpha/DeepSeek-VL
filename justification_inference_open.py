@@ -1,5 +1,7 @@
 import json
 import csv
+import os
+import subprocess
 import torch
 import random
 import numpy as np
@@ -13,10 +15,13 @@ from deepseek_on_BDDX.deepseek_wrapper import DeepSeekVLWrapper
 MODEL_PATH = "deepseek-ai/deepseek-vl-1.3b-chat"
 NUM_VIDEOS = 50                 # how many videos to evaluate
 NUM_FRAMES = 4                # number of frames to use (you used 2 before)
-MAX_NEW_TOKENS = 128             # maximum tokens for justification
+MAX_NEW_TOKENS = 256            # allow richer justifications while deterministic
 DETERMINISTIC = True            # use greedy decoding (temperature=0)
 OUTPUT_JSON = "openend_results.json"
 OUTPUT_CSV = "openend_results.csv"
+
+# Reproducibility
+GLOBAL_SEED = 42
 
 # ================================================
 # Load dataset
@@ -39,13 +44,33 @@ vl_wrapper = DeepSeekVLWrapper(
     offload_folder="./offload",
     offload_state_dict=True,
     max_memory={0: "5.6GB", "cpu": "16GB"},
-    image_scale=0.5,              # as in your evaluation
+    image_scale=1,              # as in your evaluation
     memory_profile="low_vram",    # essential for 1.3B on limited GPU
 )
 
 # ================================================
 # Open‑end evaluation loop
 # ================================================
+def set_global_seeds(seed: int):
+    os.environ['PYTHONHASHSEED'] = str(seed)
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+        torch.backends.cudnn.deterministic = True
+        torch.backends.cudnn.benchmark = False
+
+
+def get_git_commit_hash():
+    try:
+        return subprocess.check_output(["git", "rev-parse", "HEAD"]).decode().strip()
+    except Exception:
+        return None
+
+
+set_global_seeds(GLOBAL_SEED)
+
 results = []
 for idx, (video_id, video_data) in enumerate(tqdm(bddx_reader, total=NUM_VIDEOS)):
     if idx >= NUM_VIDEOS:
@@ -55,24 +80,36 @@ for idx, (video_id, video_data) in enumerate(tqdm(bddx_reader, total=NUM_VIDEOS)
     action = video_data["action"]
     ground_truth_just = video_data["justification"]
 
-    # Build prompt exactly as in your previous evaluation
+    # Improved deterministic prompt: explicit system role + optional few-shot
+    system_prompt = (
+        "You are a concise, evidence-focused assistant. Given the provided frames and the stated action, "
+        "answer WHY the action occurred. Start with one short sentence as the direct justification, "
+    )
+
+
     placeholders = " ".join(["<image_placeholder>"] * len(frames))
-    prompt = f"{placeholders}\n Why {action}"
+    user_prompt = f"{placeholders}\n why {action}\n"
 
     conversation = [
-        {"role": "User", "content": prompt, "images": frames},
+        {"role": "System", "content": system_prompt},
+        {"role": "User", "content": user_prompt, "images": frames},
         {"role": "Assistant", "content": ""}
     ]
 
     try:
+        # Deterministic generation settings to keep repeatability
+        generation_params = dict(
+            max_new_tokens=MAX_NEW_TOKENS,
+            do_sample=False,
+            temperature=0.0,
+            use_cache=False,   # reduces VRAM pressure during generation
+        )
+
         payload = vl_wrapper.generate(
             conversation=conversation,
-            max_new_tokens=MAX_NEW_TOKENS,
-            do_sample=False,              # deterministic
-            temperature=0.0,
-            use_cache=True,
+            **generation_params,
         )
-        generated_justification = payload["text"].strip()
+        generated_justification = payload.get("text", "").strip()
 
         # Log the result
         results.append({
@@ -80,9 +117,13 @@ for idx, (video_id, video_data) in enumerate(tqdm(bddx_reader, total=NUM_VIDEOS)
             "ground_truth_action": action,
             "ground_truth_justification": ground_truth_just,
             "generated_justification": generated_justification,
-            "prompt_used": prompt,
+            "prompt_used": user_prompt,
+            "system_prompt": system_prompt,
             "num_frames": NUM_FRAMES,
             "frame_indices": [video_data["frames"].index(f) for f in frames],
+            "generation_params": generation_params,
+            "seed": GLOBAL_SEED,
+            "git_commit": get_git_commit_hash(),
         })
 
         tqdm.write(f"✅ [{idx+1:3d}/{NUM_VIDEOS}] {video_id[:12]:12} | "
