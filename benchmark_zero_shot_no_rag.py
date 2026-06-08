@@ -13,13 +13,12 @@ from deepseek_on_BDDX.deepseek_wrapper import DeepSeekVLWrapper
 model_path = "deepseek-ai/deepseek-vl-1.3b-chat"
 data_dir = "dataset/bdd_x_mcq"
 num_samples_to_test = 50
-num_frames = 2
+num_frames =2
 num_workers = 0
 output_json = "results_zero_shot.json"
 output_csv = "results_zero_shot.csv"
 seed = 42
-randomize_options = True          # ← shuffle the answer choices per sample
-
+randomize_options = True         
 random.seed(seed)
 torch.manual_seed(seed)
 
@@ -118,19 +117,13 @@ for batch_idx, sample in enumerate(dataloader):
 
     # --- Build prompt with placeholders ---
     placeholders = " ".join(["<image_placeholder>"] * num_frames)
-    prompt = f"""
-
-
-Current Driver Action:
-{action}
-Driving Frames:
-{placeholders}
+    prompt = f""" Current Driver Action: {action} 
+Driving Frames: {placeholders}
 Choose the most likely justification.
 A. {options[0]}
 B. {options[1]}
 C. {options[2]}
 D. {options[3]}
-
 Reply with only the letter (A, B, C or D)."""
 
     conversation = [
@@ -171,8 +164,8 @@ Reply with only the letter (A, B, C or D)."""
             "correct_letter": correct_letter,
             "is_correct": is_correct,
             "raw_output": raw_answer,
-            "options_shown": options,               # the order presented to the model
-            "original_options": original_options,   # original order from dataset
+            "options_shown": options,              
+            "original_options": original_options,   
             "original_correct_index": original_correct_index,
             "frames_used": frame_paths,
         })
