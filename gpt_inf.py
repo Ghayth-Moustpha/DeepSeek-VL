@@ -176,8 +176,6 @@ Below are similar examples from the dataset:
 Current Driver Action:
 {action}
 
-Driving Frames:
-{placeholders}
 
 Choose the most likely justification.
 

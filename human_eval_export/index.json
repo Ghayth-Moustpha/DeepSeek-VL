@@ -1,0 +1,552 @@
+[
+  {
+    "video_id": "225dad3c-fd2a7987_21006",
+    "action": "The car pulls over to the side of the road",
+    "justification": "because there is space to do so, but it is blocking a driveway.",
+    "frames": [
+      "human_eval_export/frames/225dad3c-fd2a7987_21006/0000.jpg",
+      "human_eval_export/frames/225dad3c-fd2a7987_21006/0001.jpg",
+      "human_eval_export/frames/225dad3c-fd2a7987_21006/0002.jpg",
+      "human_eval_export/frames/225dad3c-fd2a7987_21006/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "110c9575-f59c7fac_12230",
+    "action": "The car pulls into the left lane",
+    "justification": "because it's passing some slower moving cars.",
+    "frames": [
+      "human_eval_export/frames/110c9575-f59c7fac_12230/0000.jpg",
+      "human_eval_export/frames/110c9575-f59c7fac_12230/0001.jpg",
+      "human_eval_export/frames/110c9575-f59c7fac_12230/0002.jpg",
+      "human_eval_export/frames/110c9575-f59c7fac_12230/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "1f5d6bf1-7e1eadf0_19555",
+    "action": "The car is accelerating through the intersection and down the road",
+    "justification": "since the light has now turned green.",
+    "frames": [
+      "human_eval_export/frames/1f5d6bf1-7e1eadf0_19555/0000.jpg",
+      "human_eval_export/frames/1f5d6bf1-7e1eadf0_19555/0001.jpg",
+      "human_eval_export/frames/1f5d6bf1-7e1eadf0_19555/0002.jpg",
+      "human_eval_export/frames/1f5d6bf1-7e1eadf0_19555/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "02ac138c-6bc72d56_02447",
+    "action": "The car is driving forward",
+    "justification": "because the road is free of traffic.",
+    "frames": [
+      "human_eval_export/frames/02ac138c-6bc72d56_02447/0000.jpg",
+      "human_eval_export/frames/02ac138c-6bc72d56_02447/0001.jpg",
+      "human_eval_export/frames/02ac138c-6bc72d56_02447/0002.jpg",
+      "human_eval_export/frames/02ac138c-6bc72d56_02447/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "14feb386-8fcec6b6_14180",
+    "action": "The car proceeds down the street",
+    "justification": "as the lane is clear ahead.",
+    "frames": [
+      "human_eval_export/frames/14feb386-8fcec6b6_14180/0000.jpg",
+      "human_eval_export/frames/14feb386-8fcec6b6_14180/0001.jpg",
+      "human_eval_export/frames/14feb386-8fcec6b6_14180/0002.jpg",
+      "human_eval_export/frames/14feb386-8fcec6b6_14180/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "1f7ba5ab-05aecae8_19625",
+    "action": "The car is stationary",
+    "justification": "because it is stopped at a red light.",
+    "frames": [
+      "human_eval_export/frames/1f7ba5ab-05aecae8_19625/0000.jpg",
+      "human_eval_export/frames/1f7ba5ab-05aecae8_19625/0001.jpg",
+      "human_eval_export/frames/1f7ba5ab-05aecae8_19625/0002.jpg",
+      "human_eval_export/frames/1f7ba5ab-05aecae8_19625/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "09ac7416-8fe666f5_08371",
+    "action": "The car drives forward",
+    "justification": "due the light ahead being green.",
+    "frames": [
+      "human_eval_export/frames/09ac7416-8fe666f5_08371/0000.jpg",
+      "human_eval_export/frames/09ac7416-8fe666f5_08371/0001.jpg",
+      "human_eval_export/frames/09ac7416-8fe666f5_08371/0002.jpg",
+      "human_eval_export/frames/09ac7416-8fe666f5_08371/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "01ad8d8a-49bb0c93_04868",
+    "action": "The car is stopped at an intersection",
+    "justification": "because the light is red and pedestrians are crossing.",
+    "frames": [
+      "human_eval_export/frames/01ad8d8a-49bb0c93_04868/0000.jpg",
+      "human_eval_export/frames/01ad8d8a-49bb0c93_04868/0001.jpg",
+      "human_eval_export/frames/01ad8d8a-49bb0c93_04868/0002.jpg",
+      "human_eval_export/frames/01ad8d8a-49bb0c93_04868/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "0d82a02d-3277a4da_10556",
+    "action": "The car is driving forward",
+    "justification": "because there is no nearby traffic in its lane.",
+    "frames": [
+      "human_eval_export/frames/0d82a02d-3277a4da_10556/0000.jpg",
+      "human_eval_export/frames/0d82a02d-3277a4da_10556/0001.jpg",
+      "human_eval_export/frames/0d82a02d-3277a4da_10556/0002.jpg",
+      "human_eval_export/frames/0d82a02d-3277a4da_10556/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "1a7bb587-fe309713_17113",
+    "action": "The car is driving down the street",
+    "justification": "as traffic is moving normally.",
+    "frames": [
+      "human_eval_export/frames/1a7bb587-fe309713_17113/0000.jpg",
+      "human_eval_export/frames/1a7bb587-fe309713_17113/0001.jpg",
+      "human_eval_export/frames/1a7bb587-fe309713_17113/0002.jpg",
+      "human_eval_export/frames/1a7bb587-fe309713_17113/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "16d1557b-ff8084cd_15445",
+    "action": "The car brakes and comes to a near stop",
+    "justification": "as it approaches a stop sign.",
+    "frames": [
+      "human_eval_export/frames/16d1557b-ff8084cd_15445/0000.jpg",
+      "human_eval_export/frames/16d1557b-ff8084cd_15445/0001.jpg",
+      "human_eval_export/frames/16d1557b-ff8084cd_15445/0002.jpg",
+      "human_eval_export/frames/16d1557b-ff8084cd_15445/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "0b84641a-2c1532fd_09403",
+    "action": "The car slows to a near stop",
+    "justification": "because a vehicle to its left is partially in its lane.",
+    "frames": [
+      "human_eval_export/frames/0b84641a-2c1532fd_09403/0000.jpg",
+      "human_eval_export/frames/0b84641a-2c1532fd_09403/0001.jpg",
+      "human_eval_export/frames/0b84641a-2c1532fd_09403/0002.jpg",
+      "human_eval_export/frames/0b84641a-2c1532fd_09403/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "198d8f5e-dd29fbb8_16766",
+    "action": "The car straightens",
+    "justification": "while driving slowly down the street",
+    "frames": [
+      "human_eval_export/frames/198d8f5e-dd29fbb8_16766/0000.jpg",
+      "human_eval_export/frames/198d8f5e-dd29fbb8_16766/0001.jpg",
+      "human_eval_export/frames/198d8f5e-dd29fbb8_16766/0002.jpg",
+      "human_eval_export/frames/198d8f5e-dd29fbb8_16766/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "1909c742-5f455356_16511",
+    "action": "The car is driving forward",
+    "justification": "as the vehicle in front of it moves forward.",
+    "frames": [
+      "human_eval_export/frames/1909c742-5f455356_16511/0000.jpg",
+      "human_eval_export/frames/1909c742-5f455356_16511/0001.jpg",
+      "human_eval_export/frames/1909c742-5f455356_16511/0002.jpg",
+      "human_eval_export/frames/1909c742-5f455356_16511/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "01306b58-a09ba743_04699",
+    "action": "The car is stopped",
+    "justification": "as the traffic light is red.",
+    "frames": [
+      "human_eval_export/frames/01306b58-a09ba743_04699/0000.jpg",
+      "human_eval_export/frames/01306b58-a09ba743_04699/0001.jpg",
+      "human_eval_export/frames/01306b58-a09ba743_04699/0002.jpg",
+      "human_eval_export/frames/01306b58-a09ba743_04699/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "1c071aeb-030e9cdb_17911",
+    "action": "The car slows down",
+    "justification": "as the car in front is stopping at a stop sign.",
+    "frames": [
+      "human_eval_export/frames/1c071aeb-030e9cdb_17911/0000.jpg",
+      "human_eval_export/frames/1c071aeb-030e9cdb_17911/0001.jpg",
+      "human_eval_export/frames/1c071aeb-030e9cdb_17911/0002.jpg",
+      "human_eval_export/frames/1c071aeb-030e9cdb_17911/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "0dffa115-ae68677e_10814",
+    "action": "The car accelerates and steers to the right",
+    "justification": "as it follows a curve in the road after the traffic light turned green.",
+    "frames": [
+      "human_eval_export/frames/0dffa115-ae68677e_10814/0000.jpg",
+      "human_eval_export/frames/0dffa115-ae68677e_10814/0001.jpg",
+      "human_eval_export/frames/0dffa115-ae68677e_10814/0002.jpg",
+      "human_eval_export/frames/0dffa115-ae68677e_10814/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "051b9d2c-339b8325_04200",
+    "action": "The car is driving forward slowly",
+    "justification": "due to traffic congestion in front of it.",
+    "frames": [
+      "human_eval_export/frames/051b9d2c-339b8325_04200/0000.jpg",
+      "human_eval_export/frames/051b9d2c-339b8325_04200/0001.jpg",
+      "human_eval_export/frames/051b9d2c-339b8325_04200/0002.jpg",
+      "human_eval_export/frames/051b9d2c-339b8325_04200/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "12503fc4-ad0a4d0d_12873",
+    "action": "The car makes a right turn",
+    "justification": "as the intersection is now clear.",
+    "frames": [
+      "human_eval_export/frames/12503fc4-ad0a4d0d_12873/0000.jpg",
+      "human_eval_export/frames/12503fc4-ad0a4d0d_12873/0001.jpg",
+      "human_eval_export/frames/12503fc4-ad0a4d0d_12873/0002.jpg",
+      "human_eval_export/frames/12503fc4-ad0a4d0d_12873/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "01ab0f6d-b377cd7c_04859",
+    "action": "The car moves forward then comes to a stop",
+    "justification": "because the light is red.",
+    "frames": [
+      "human_eval_export/frames/01ab0f6d-b377cd7c_04859/0000.jpg",
+      "human_eval_export/frames/01ab0f6d-b377cd7c_04859/0001.jpg",
+      "human_eval_export/frames/01ab0f6d-b377cd7c_04859/0002.jpg",
+      "human_eval_export/frames/01ab0f6d-b377cd7c_04859/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "1f864b3f-921395ae_19699",
+    "action": "The car is driving down the street",
+    "justification": "since the street is clear of traffic.",
+    "frames": [
+      "human_eval_export/frames/1f864b3f-921395ae_19699/0000.jpg",
+      "human_eval_export/frames/1f864b3f-921395ae_19699/0001.jpg",
+      "human_eval_export/frames/1f864b3f-921395ae_19699/0002.jpg",
+      "human_eval_export/frames/1f864b3f-921395ae_19699/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "1f864b3f-921395ae_19702",
+    "action": "The car proceeds down the street",
+    "justification": "as the lane ahead is clear.",
+    "frames": [
+      "human_eval_export/frames/1f864b3f-921395ae_19702/0000.jpg",
+      "human_eval_export/frames/1f864b3f-921395ae_19702/0001.jpg",
+      "human_eval_export/frames/1f864b3f-921395ae_19702/0002.jpg",
+      "human_eval_export/frames/1f864b3f-921395ae_19702/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "05be3c16-e85868fd_01409",
+    "action": "The car is slowing",
+    "justification": "to make a right hand turn.",
+    "frames": [
+      "human_eval_export/frames/05be3c16-e85868fd_01409/0000.jpg",
+      "human_eval_export/frames/05be3c16-e85868fd_01409/0001.jpg",
+      "human_eval_export/frames/05be3c16-e85868fd_01409/0002.jpg",
+      "human_eval_export/frames/05be3c16-e85868fd_01409/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "04629c39-faefdb18_03145",
+    "action": "The car slows to a stop",
+    "justification": "because there is a stop sign.",
+    "frames": [
+      "human_eval_export/frames/04629c39-faefdb18_03145/0000.jpg",
+      "human_eval_export/frames/04629c39-faefdb18_03145/0001.jpg",
+      "human_eval_export/frames/04629c39-faefdb18_03145/0002.jpg",
+      "human_eval_export/frames/04629c39-faefdb18_03145/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "198d8f5e-5fc86c73_16756",
+    "action": "The car is not moving",
+    "justification": "because it is parked on the shoulder of the road.",
+    "frames": [
+      "human_eval_export/frames/198d8f5e-5fc86c73_16756/0000.jpg",
+      "human_eval_export/frames/198d8f5e-5fc86c73_16756/0001.jpg",
+      "human_eval_export/frames/198d8f5e-5fc86c73_16756/0002.jpg",
+      "human_eval_export/frames/198d8f5e-5fc86c73_16756/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "12e9c862-b4a17d87_13125",
+    "action": "The car stops.",
+    "justification": "because there is a four way intersection.",
+    "frames": [
+      "human_eval_export/frames/12e9c862-b4a17d87_13125/0000.jpg",
+      "human_eval_export/frames/12e9c862-b4a17d87_13125/0001.jpg",
+      "human_eval_export/frames/12e9c862-b4a17d87_13125/0002.jpg",
+      "human_eval_export/frames/12e9c862-b4a17d87_13125/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "006bff20-752bd845_01306",
+    "action": "The car maintains safe spacing to the vehicle in front of it",
+    "justification": "because traffic is moving smoothly.",
+    "frames": [
+      "human_eval_export/frames/006bff20-752bd845_01306/0000.jpg",
+      "human_eval_export/frames/006bff20-752bd845_01306/0001.jpg",
+      "human_eval_export/frames/006bff20-752bd845_01306/0002.jpg",
+      "human_eval_export/frames/006bff20-752bd845_01306/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "038db692-9c25743b_05593",
+    "action": "The car moves back slightly to the left",
+    "justification": "after the other car has gone past",
+    "frames": [
+      "human_eval_export/frames/038db692-9c25743b_05593/0000.jpg",
+      "human_eval_export/frames/038db692-9c25743b_05593/0001.jpg",
+      "human_eval_export/frames/038db692-9c25743b_05593/0002.jpg",
+      "human_eval_export/frames/038db692-9c25743b_05593/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "1c522a69-00786fea_18011",
+    "action": "The car slows down as a road divider appears and the middle lane now becomes the right lane",
+    "justification": "because the car in front has started slowing down",
+    "frames": [
+      "human_eval_export/frames/1c522a69-00786fea_18011/0000.jpg",
+      "human_eval_export/frames/1c522a69-00786fea_18011/0001.jpg",
+      "human_eval_export/frames/1c522a69-00786fea_18011/0002.jpg",
+      "human_eval_export/frames/1c522a69-00786fea_18011/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "1d23c2dd-969184f5_18383",
+    "action": "The car moves over to the right and drives along the curb",
+    "justification": "because it is approaching its destination.",
+    "frames": [
+      "human_eval_export/frames/1d23c2dd-969184f5_18383/0000.jpg",
+      "human_eval_export/frames/1d23c2dd-969184f5_18383/0001.jpg",
+      "human_eval_export/frames/1d23c2dd-969184f5_18383/0002.jpg",
+      "human_eval_export/frames/1d23c2dd-969184f5_18383/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "023a70d5-cde2a67a_05060",
+    "action": "The car stops",
+    "justification": "because the car in front of it is braking.",
+    "frames": [
+      "human_eval_export/frames/023a70d5-cde2a67a_05060/0000.jpg",
+      "human_eval_export/frames/023a70d5-cde2a67a_05060/0001.jpg",
+      "human_eval_export/frames/023a70d5-cde2a67a_05060/0002.jpg",
+      "human_eval_export/frames/023a70d5-cde2a67a_05060/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "004071a4-a45d905f_04363",
+    "action": "The car is stopped",
+    "justification": "because the lane is blocked by other vehicles.",
+    "frames": [
+      "human_eval_export/frames/004071a4-a45d905f_04363/0000.jpg",
+      "human_eval_export/frames/004071a4-a45d905f_04363/0001.jpg",
+      "human_eval_export/frames/004071a4-a45d905f_04363/0002.jpg",
+      "human_eval_export/frames/004071a4-a45d905f_04363/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "1c1c7174-c95618d4_17939",
+    "action": "The car proceeds down the road",
+    "justification": "because the road is clear of traffic.",
+    "frames": [
+      "human_eval_export/frames/1c1c7174-c95618d4_17939/0000.jpg",
+      "human_eval_export/frames/1c1c7174-c95618d4_17939/0001.jpg",
+      "human_eval_export/frames/1c1c7174-c95618d4_17939/0002.jpg",
+      "human_eval_export/frames/1c1c7174-c95618d4_17939/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "1f0fff77-eb02ae10_19340",
+    "action": "The car slows down to a stop",
+    "justification": "since the car in front stopped.",
+    "frames": [
+      "human_eval_export/frames/1f0fff77-eb02ae10_19340/0000.jpg",
+      "human_eval_export/frames/1f0fff77-eb02ae10_19340/0001.jpg",
+      "human_eval_export/frames/1f0fff77-eb02ae10_19340/0002.jpg",
+      "human_eval_export/frames/1f0fff77-eb02ae10_19340/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "00268999-cb063914_04314",
+    "action": "The car moves forward then comes to a stop",
+    "justification": "because the light is red.",
+    "frames": [
+      "human_eval_export/frames/00268999-cb063914_04314/0000.jpg",
+      "human_eval_export/frames/00268999-cb063914_04314/0001.jpg",
+      "human_eval_export/frames/00268999-cb063914_04314/0002.jpg",
+      "human_eval_export/frames/00268999-cb063914_04314/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "1caf91f0-ef1835eb_18178",
+    "action": "The car merges one lane right",
+    "justification": "as the lane is clear of traffic.",
+    "frames": [
+      "human_eval_export/frames/1caf91f0-ef1835eb_18178/0000.jpg",
+      "human_eval_export/frames/1caf91f0-ef1835eb_18178/0001.jpg",
+      "human_eval_export/frames/1caf91f0-ef1835eb_18178/0002.jpg",
+      "human_eval_export/frames/1caf91f0-ef1835eb_18178/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "1f44d8f2-df677a54_19456",
+    "action": "The car slowly moves forward",
+    "justification": "because traffic is slowly moving forward.",
+    "frames": [
+      "human_eval_export/frames/1f44d8f2-df677a54_19456/0000.jpg",
+      "human_eval_export/frames/1f44d8f2-df677a54_19456/0001.jpg",
+      "human_eval_export/frames/1f44d8f2-df677a54_19456/0002.jpg",
+      "human_eval_export/frames/1f44d8f2-df677a54_19456/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "02d478d1-e5ed0eb1_03220",
+    "action": "The car is driving forward with its wiper blades on intermittently",
+    "justification": "because the light is green and it is raining.",
+    "frames": [
+      "human_eval_export/frames/02d478d1-e5ed0eb1_03220/0000.jpg",
+      "human_eval_export/frames/02d478d1-e5ed0eb1_03220/0001.jpg",
+      "human_eval_export/frames/02d478d1-e5ed0eb1_03220/0002.jpg",
+      "human_eval_export/frames/02d478d1-e5ed0eb1_03220/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "088d61b7-a4ec6aaf_07742",
+    "action": "The car is turning right",
+    "justification": "as the road is clear.",
+    "frames": [
+      "human_eval_export/frames/088d61b7-a4ec6aaf_07742/0000.jpg",
+      "human_eval_export/frames/088d61b7-a4ec6aaf_07742/0001.jpg",
+      "human_eval_export/frames/088d61b7-a4ec6aaf_07742/0002.jpg",
+      "human_eval_export/frames/088d61b7-a4ec6aaf_07742/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "14258ad8-4d6de06d_13805",
+    "action": "The car is driving down the highway",
+    "justification": "as the highway is clear ahead.",
+    "frames": [
+      "human_eval_export/frames/14258ad8-4d6de06d_13805/0000.jpg",
+      "human_eval_export/frames/14258ad8-4d6de06d_13805/0001.jpg",
+      "human_eval_export/frames/14258ad8-4d6de06d_13805/0002.jpg",
+      "human_eval_export/frames/14258ad8-4d6de06d_13805/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "14288818-a3e8421e_13809",
+    "action": "The car decelerates to a stop",
+    "justification": "as it approaches a red light.",
+    "frames": [
+      "human_eval_export/frames/14288818-a3e8421e_13809/0000.jpg",
+      "human_eval_export/frames/14288818-a3e8421e_13809/0001.jpg",
+      "human_eval_export/frames/14288818-a3e8421e_13809/0002.jpg",
+      "human_eval_export/frames/14288818-a3e8421e_13809/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "054b4492-b9ca5e57_00306",
+    "action": "The car slows to a stop",
+    "justification": "for an unknown reason.",
+    "frames": [
+      "human_eval_export/frames/054b4492-b9ca5e57_00306/0000.jpg",
+      "human_eval_export/frames/054b4492-b9ca5e57_00306/0001.jpg",
+      "human_eval_export/frames/054b4492-b9ca5e57_00306/0002.jpg",
+      "human_eval_export/frames/054b4492-b9ca5e57_00306/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "0070bc56-29bcc943_04452",
+    "action": "The car is stopped",
+    "justification": "because the light remains red.",
+    "frames": [
+      "human_eval_export/frames/0070bc56-29bcc943_04452/0000.jpg",
+      "human_eval_export/frames/0070bc56-29bcc943_04452/0001.jpg",
+      "human_eval_export/frames/0070bc56-29bcc943_04452/0002.jpg",
+      "human_eval_export/frames/0070bc56-29bcc943_04452/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "06e4a00e-346390c8_06781",
+    "action": "The car stops at the intersection",
+    "justification": "while it waits for the pedestrian to cross the street",
+    "frames": [
+      "human_eval_export/frames/06e4a00e-346390c8_06781/0000.jpg",
+      "human_eval_export/frames/06e4a00e-346390c8_06781/0001.jpg",
+      "human_eval_export/frames/06e4a00e-346390c8_06781/0002.jpg",
+      "human_eval_export/frames/06e4a00e-346390c8_06781/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "21af7252-7ed16a45_20670",
+    "action": "The car slows to a stop",
+    "justification": "at a stop sign.",
+    "frames": [
+      "human_eval_export/frames/21af7252-7ed16a45_20670/0000.jpg",
+      "human_eval_export/frames/21af7252-7ed16a45_20670/0001.jpg",
+      "human_eval_export/frames/21af7252-7ed16a45_20670/0002.jpg",
+      "human_eval_export/frames/21af7252-7ed16a45_20670/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "0cbdd20d-6ce7dfa3_10062",
+    "action": "The car is stopped",
+    "justification": "at the red light.",
+    "frames": [
+      "human_eval_export/frames/0cbdd20d-6ce7dfa3_10062/0000.jpg",
+      "human_eval_export/frames/0cbdd20d-6ce7dfa3_10062/0001.jpg",
+      "human_eval_export/frames/0cbdd20d-6ce7dfa3_10062/0002.jpg",
+      "human_eval_export/frames/0cbdd20d-6ce7dfa3_10062/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "009b6a87-b15675e2_01971",
+    "action": "The car is braking",
+    "justification": "because the car in front of it is braking.",
+    "frames": [
+      "human_eval_export/frames/009b6a87-b15675e2_01971/0000.jpg",
+      "human_eval_export/frames/009b6a87-b15675e2_01971/0001.jpg",
+      "human_eval_export/frames/009b6a87-b15675e2_01971/0002.jpg",
+      "human_eval_export/frames/009b6a87-b15675e2_01971/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "18f3b2d1-4163de2e_16465",
+    "action": "The car slows to a complete stop",
+    "justification": "because the light ahead is red.",
+    "frames": [
+      "human_eval_export/frames/18f3b2d1-4163de2e_16465/0000.jpg",
+      "human_eval_export/frames/18f3b2d1-4163de2e_16465/0001.jpg",
+      "human_eval_export/frames/18f3b2d1-4163de2e_16465/0002.jpg",
+      "human_eval_export/frames/18f3b2d1-4163de2e_16465/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "0924b40b-748ac7ce_08049",
+    "action": "The car is steering to the right and pulling forward to a stop",
+    "justification": "so that it can get close to the vehicle in the right lane.",
+    "frames": [
+      "human_eval_export/frames/0924b40b-748ac7ce_08049/0000.jpg",
+      "human_eval_export/frames/0924b40b-748ac7ce_08049/0001.jpg",
+      "human_eval_export/frames/0924b40b-748ac7ce_08049/0002.jpg",
+      "human_eval_export/frames/0924b40b-748ac7ce_08049/0003.jpg"
+    ]
+  },
+  {
+    "video_id": "0c2c1dd4-6233f932_09758",
+    "action": "The car is driving forward",
+    "justification": "because its lane of traffic is moving normally and the light is green.",
+    "frames": [
+      "human_eval_export/frames/0c2c1dd4-6233f932_09758/0000.jpg",
+      "human_eval_export/frames/0c2c1dd4-6233f932_09758/0001.jpg",
+      "human_eval_export/frames/0c2c1dd4-6233f932_09758/0002.jpg",
+      "human_eval_export/frames/0c2c1dd4-6233f932_09758/0003.jpg"
+    ]
+  }
+]

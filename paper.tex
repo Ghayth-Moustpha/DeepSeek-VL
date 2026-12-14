@@ -1,0 +1,234 @@
+\documentclass[10pt,journal]{IEEEtran}
+\usepackage{underscore}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{placeins}
+\usepackage{hyperref}
+\usepackage{newunicodechar}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{caption}
+\usepackage{pifont}
+\newunicodechar{∼}{\sim}
+\newunicodechar{✓}{\checkmark}
+
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{4pt}
+\setlength{\belowcaptionskip}{0pt}
+
+\markboth{IEEE Transactions on Intelligent Vehicles}{Moustapha \& Safi: Edge-Explainable Driving}
+
+\title{LightRAG-Driver: Context Engineering Enables a Lightweight Vision-Language Model for Explainable Driving}
+
+\author{
+    \IEEEauthorblockN{Ghayth Moustapha}
+    \IEEEauthorblockA{
+        Higher Institute for Applied Sciences and Technology\\
+        \href{mailto:ghayth.moustapha@hiast.edu.sy}{\texttt{ghayth.moustapha@hiast.edu.sy}}
+    }\\
+    \and
+    \IEEEauthorblockN{Waseem Safi}
+    \IEEEauthorblockA{
+        Yarmouk Private University\\
+        \href{mailto:w.safi@ypu.edu.sy}{\texttt{w.safi@ypu.edu.sy}}
+    }
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Explainable autonomous driving requires models that can generate accurate, human-aligned justifications for vehicle actions while remaining efficient enough for edge deployment. Existing approaches either rely on large fine-tuned vision-language models that are impractical for resource-constrained platforms or suffer from noisy free-form evaluation. We present \textbf{LightRAG-Driver}, a lightweight hybrid framework built on DeepSeek-VL-1.3B that combines rule-guided frame selection with retrieval-augmented generation to produce high-quality open-ended driving justifications.
+Through careful context engineering—selecting the most informative frames via a sensor-guided heuristic and retrieving the top-3 most similar training examples—we enable a 1.3B-parameter model to achieve BLEU-4 of 18.98, ROUGE-L of 26.36, and METEOR of 21.16 on a controlled 2,459-sample BDD-X test subset. These scores surpass the previously reported justification results of both DriveGPT4 and RAG-Driver, demonstrating that thoughtful visual and textual context design can allow a compact zero-shot model to outperform much larger, heavily trained systems on standard generation metrics. For a fair comparison with RAG-Driver~\textit{(arXiv:2402.10828v3)}, we also report the metric family used in that paper: BLEU-4 and METEOR, while ROUGE-L is reported as an additional complementary measure.
+In addition, we reformulate the justification task as a four-way multiple-choice problem (BDD-X-MCQ) and release the corresponding dataset. This transformation supports practical commercial deployment scenarios in which a system must select the single most appropriate justification from a small set of candidates. On this objective benchmark, LightRAG-Driver reaches 70.68% accuracy with pairwise majority voting, while requiring only 2.5 GB of VRAM and 0.624 seconds per inference—outperforming a 4-bit quantized LLaVA-7B baseline under the same pipeline.
+Together, these results show that combining rule-guided frame selection, retrieval augmentation, and dual evaluation protocols (open-ended generation and multiple-choice selection) yields a practical, edge-deployable solution for reliable driving action justification. Code, models, and the BDD-X-MCQ dataset will be released upon publication.
+\end{abstract}
+\begin{IEEEkeywords}
+Autonomous driving, explainable AI, vision-language models, retrieval-augmented generation, edge intelligence, lightweight models, action justification.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Autonomous vehicles must not only select correct actions but also provide human-interpretable justifications for those actions. Vision-language models (VLMs) have shown strong potential for generating such justifications from driving video~\cite{yuan2024ragdriver,xu2024drivegpt4,zhang2025safeauto}. Retrieval-augmented methods further improve consistency by conditioning predictions on similar past examples~\cite{yuan2024ragdriver}. However, nearly all existing high-performing systems rely on 7B-parameter or larger backbones. These models require substantial memory and computation, making them unsuitable for the edge devices typically deployed in production vehicles.
+At the same time, free-form evaluation of driving explanations remains challenging. The BDD-X dataset~\cite{kim2018bddx} provides natural-language annotations, yet the references are sparse and admit multiple valid phrasings. Despite this difficulty, automatic metrics such as BLEU, ROUGE-L and METEOR continue to serve as the standard quantitative indicators of justification quality.
+This paper presents the first comprehensive study of a sub-2B vision-language model for reliable driving action justification. We build a hybrid system on the DeepSeek-VL-1.3B backbone that integrates three carefully designed components: a deterministic sensor-guided rule for selecting the most informative frames, a lightweight retrieval module that supplies the top-3 most similar training examples, and a focused natural-language prompt of the form “Why {Action}?”.
+Under this context-engineered pipeline the 1.3B model achieves BLEU-4 of 18.98, ROUGE-L of 26.36 and METEOR of 21.16 on a controlled 2,459-sample BDD-X test subset—surpassing the previously reported justification scores of both DriveGPT4 and RAG-Driver. These results demonstrate that thoughtful visual and textual context design can allow a compact model to outperform much larger, heavily trained systems on standard generation metrics. Compared with the RAG-Driver reference setup~\textit{(arXiv:2402.10828v3)}, the directly comparable metrics are BLEU-4 and METEOR; our system reaches 18.98 and 21.16, respectively, while also reporting ROUGE-L for completeness.
+As a complementary evaluation protocol that supports commercial deployment scenarios (in which a system must select one justification from a fixed candidate list), we also reformulate the task as a four-way multiple-choice problem and release the corresponding BDD-X-MCQ dataset. On this objective benchmark the same 1.3B hybrid system reaches 70.68% accuracy with pairwise majority voting, while requiring only 2.5 GB of memory and 0.624 seconds per inference—outperforming a 4-bit quantized 7B LLaVA model under identical retrieval and voting conditions.
+The main contributions are:
+\begin{itemize}
+\item The first published free-form generation results of a sub-2B vision-language model on BDD-X, showing that a carefully context-engineered 1.3B model can surpass larger fine-tuned systems on BLEU, ROUGE-L and METEOR.
+\item A hybrid rule-guided and retrieval-augmented framework that enables strong open-ended justification performance under tight resource constraints.
+\item BDD-X-MCQ, an optional multiple-choice reformulation of BDD-X that provides an objective, reproducible protocol and supports practical settings where the model must select one justification from a fixed list of candidates.
+\item Demonstration that the resulting system fits within the resource envelope of edge platforms such as the NVIDIA Jetson Orin Nano.
+\end{itemize}
+
+\section{Related Work}
+\subsection{Explainable Autonomous Driving}
+Early approaches to explainable driving relied on attention visualizations to highlight image regions that influence vehicle control decisions~\cite{kim2018bddx}. The introduction of the BDD-X dataset~\cite{kim2018bddx} marked a significant shift by providing free-form natural-language justifications paired with driving videos, establishing the standard benchmark for textual explanation generation. Subsequent models such as ADAPT~\cite{jin2023adapt} improved generation quality through specialized video-language architectures that jointly predict actions and rationales. DriveGPT4~\cite{xu2024drivegpt4} further advanced the field by leveraging large multimodal language models for interpretable end-to-end driving, while RAG-Driver~\cite{yuan2024ragdriver} demonstrated that retrieval-augmented in-context learning can substantially enhance both explanation quality and zero-shot generalization. Despite these advances, nearly all high-performing systems rely on 7B-parameter or larger backbones, rendering them impractical for edge deployment in production vehicles.
+\subsection{Efficient Vision-Language Models}
+The growing demand for on-device multimodal reasoning has motivated research into compact vision-language models. MobileVLM~\cite{chu2024mobilevlm} and EM-VLM4AD~\cite{gopalkrishnan2024emvlm4ad} explore efficient multi-frame architectures tailored for resource-constrained environments, including autonomous driving question answering. DeepSeek-VL~\cite{wu2024deepseekvl} shows that a 1.3B-parameter model can approach the performance of substantially larger models on general multimodal benchmarks through careful architectural design and training. Phi-3~\cite{abdin2024phi3} further illustrates the potential of highly capable small language models for edge scenarios. We extend this line of work by providing the first systematic evaluation of a sub-2B vision-language model specifically on the driving action justification task, covering both free-form generation and multiple-choice selection.
+\subsection{Retrieval-Augmented Generation for Driving}
+Retrieval-augmented generation (RAG) grounds model predictions in domain-specific examples, improving factual consistency and reducing hallucination. RAG-Driver~\cite{yuan2024ragdriver} retrieves multimodal expert demonstrations to enhance explanation quality and generalization. Related efforts explore retrieval for meta-action decision making~\cite{wang2025rad} and knowledge-enhanced safe autonomous driving~\cite{zhang2025safeauto}. While these systems demonstrate the value of retrieval, they typically operate with large backbones and multimodal memory stores. Our approach retains the core retrieval principle but restricts it to efficient text embeddings (via Sentence-BERT~\cite{reimers2019sentence}), substantially reducing computational overhead and enabling effective use with a 1.3B backbone.
+\subsection{Hybrid Rule-Guided and Neuro-Symbolic Methods}
+Combining symbolic rules with neural models offers a promising path toward efficiency, interpretability, and reliability. Recent work employs rules as post-hoc safety filters for vision-language action selection~\cite{yahyapour2026less} or grounds VLM outputs in traffic regulations and structured knowledge~\cite{han2025traffic,gao2026neuro,sinha2026concept}. In contrast to these primarily output-side interventions, we employ a telemetry-based heuristic as a lightweight front-end filter that selects the most informative frames before neural inference. This rule-guided frame selection complements retrieval augmentation and forms a hybrid pipeline that is both efficient and effective for edge-deployable explainable driving.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{overview.png}
+\caption{Hybrid rule-guided retrieval-augmented pipeline for driving justification. A sensor-guided heuristic selects the most informative frames, a text-retrieval module retrieves the top-3 relevant training examples, and a compact DeepSeek-VL-1.3B model produces the final action justification. The design balances performance, latency, and memory for edge deployment.}
+\label{fig:pipeline}
+\end{figure*}
+
+\section{Method}
+Our goal is to generate accurate free-form justifications of driving actions using a lightweight 1.3B vision-language model under tight resource constraints. We achieve strong performance through careful context engineering rather than model scaling or heavy fine-tuning. The primary pipeline produces open-ended natural-language justifications. As a complementary evaluation protocol that supports commercial scenarios in which a system must select one justification from a fixed candidate list, we also introduce a multiple-choice formulation (BDD-X-MCQ).
+\subsection{Open-Ended Justification Generation}
+\paragraph{Frame Selection.}
+Given a driving clip, we first uniformly sample 16 frames across the temporal extent of the annotated action. From these candidates we select the two most informative frames using a lightweight sensor-guided heuristic based on vehicle speed, steering angle and brake pressure. This two-stage process (uniform sampling followed by rule-guided selection) consistently outperforms both single-frame and naïve multi-frame baselines while adding negligible computational cost.
+\paragraph{Retrieval-Augmented Context.}
+We maintain a text index of the training set. For each test sample we retrieve the top-3 most similar training examples using a weighted combination of image similarity (weight 0.7) and action-text similarity (weight 0.3). Only the action description and the ground-truth justification of the retrieved examples are inserted into the prompt; the retrieved frames themselves are not fed to the model. Retrieval is performed with Sentence-BERT embeddings and FAISS, requiring less than 10 ms per query.
+\paragraph{Prompt Design.}
+Lightweight models are highly sensitive to prompt formulation. We systematically evaluated a range of templates:
+\begin{itemize}
+\item Elaborate prompts (\texttt{p\_best\_native}, \texttt{p\_action\_justification}, \texttt{p\_natural})
+\item Minimal prompts (\texttt{p_minimal}, \texttt{p_why})
+\item Progressive enrichment: \texttt{p_why} $\to$ \texttt{p_why_2frames} $\to$ \texttt{p_why_rag}
+\end{itemize}
+The concise template ``Why {action}?'' proved superior to more elaborate instructions. Adding the second selected frame and the three retrieved examples yields further consistent gains, culminating in the best configuration \texttt{p_why_rag}. In preliminary experiments we also tested longer frame sequences appended after the instruction string. This ordering caused the model to drift toward generic scene captioning and to forget the actual question; therefore, for all prompt variants, we fixed the multimodal input to the stable form ``<images> + prompt'', with the visual evidence placed first and the textual query immediately following it.
+\paragraph{Generation.}
+All open-ended results are obtained in a pure zero-shot setting: the DeepSeek-VL-1.3B weights remain completely frozen. The model receives the selected frames at the beginning of the multimodal input, immediately followed by the constructed prompt, and then autoregressively generates a free-form natural-language justification. This ordering avoids the caption-drift failure mode observed when large frame blocks were appended after the question and helped preserve attention to the driving action under investigation.
+\subsection{Complementary Multiple-Choice Protocol (BDD-X-MCQ)}
+To enable fully objective evaluation and to support practical deployment settings in which a system must choose one justification from a short list of candidates, we reformulate BDD-X as a four-way multiple-choice task.
+\paragraph{Dataset Creation.}
+For each sample the original human justification is retained as the correct option. Three distractors are sampled from the same action category (braking, accelerating, turning left, turning right, or lane keeping) but from different videos, ranked by Sentence-BERT cosine similarity. The average similarity between correct answers and distractors is $0.81\pm0.06$, confirming that the task requires genuine visual discrimination. The resulting BDD-X-MCQ dataset is split 80/10/10 at clip level (1,639 test samples) and will be released publicly with pre-extracted frames and metadata.
+\paragraph{Sensor-Guided Frame Selection.}
+We compute a per-frame change score from vehicle speed, steering angle and brake pressure and retain the four frames with the highest scores subject to temporal spacing. This deterministic heuristic adds virtually no overhead and yields a substantial accuracy gain (+18.68%) over uniform sampling.
+\paragraph{LightRAG and Pairwise Majority Voting.}
+Training-set action descriptions are embedded with Sentence-BERT and indexed with FAISS. At inference the top-3 nearest neighbours are retrieved and inserted as in-context examples. Given the four selected frames we evaluate all six unordered pairs. For each pair the answer choices are randomly permuted and the model predicts a letter; the final output is obtained by majority vote. 74.1% of samples are unanimous.
+\paragraph{Model and Training (MCQ only).}
+For the multiple-choice experiments we fine-tune DeepSeek-VL-1.3B with QLoRA ($r=8$, $\alpha=16$) while keeping the vision encoder frozen. Loss is computed only on the answer token. Training requires approximately 12 hours on a single consumer GPU. We also evaluate a 4-bit quantized LLaVA-7B baseline under the same retrieval and voting pipeline in zero-shot mode.
+
+
+
+\section{Experiments}
+We evaluate our approach under two complementary protocols. The primary evaluation measures free-form (open-ended) justification quality using standard generation metrics. The secondary evaluation uses the multiple-choice reformulation (BDD-X-MCQ) to provide an objective accuracy measure and to support practical deployment scenarios in which a system must select one justification from a fixed list of candidates.
+\subsection{Open-Ended Justification Generation (Primary Evaluation)}
+All open-ended experiments are conducted in a pure zero-shot setting using the frozen DeepSeek-VL-1.3B model on a fixed 2,459-sample subset of BDD-X. We report BLEU-1, ROUGE-L and METEOR.
+\paragraph{Prompt Templates.}
+Lightweight models are highly sensitive to the wording of the prompt. We therefore systematically compared the following templates (the image placeholder is omitted for brevity). All entries up to \texttt{p\_why} use a single input frame; the two-frame and retrieval-augmented variants are reported separately below. In all cases, the visual evidence is placed before the textual instruction, i.e., the model always sees ``<images> + prompt'' rather than the reverse order. Our early experiments showed that feeding a large number of frames after the prompt frequently induced generic scene captioning and caused the model to forget the actual question.
+\begin{itemize}
+    \item \texttt{p\_minimal}: \{action\}
+    \item \texttt{p\_action\_justification}: Action: \{action\}. Justification:
+    \item \texttt{p\_best\_native}: The action is: \{action\}. Provide a clear justification for this action based on the image.
+    \item \texttt{p\_natural}: Why is the action \{action\} appropriate here? Explain your reasoning.
+    \item \texttt{p\_why}: Why \{action\}? (single-frame baseline)
+\end{itemize}
+We further enrich the best prompt (\texttt{p\_why}) with better visual context and retrieval:
+\begin{itemize}
+    \item \texttt{p\_why\_2frames}: \texttt{p\_why} using two sensor-selected frames.
+    \item \texttt{p\_why\_rag}: \texttt{p\_why\_2frames} + top-3 retrieved training examples (action + justification only).
+\end{itemize}
+\paragraph{Results.}
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/overall_open-end.jpg}
+\caption{Overall open-ended justification performance of the proposed LightRAG-Driver pipeline on BDD-X. The figure summarizes the prompt ablation, highlighting how prompt design, sensor-guided frame selection, and retrieval augmentation collectively improve zero-shot justification quality.}
+\label{fig:overall_openend}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/justification_comparison.png}
+\caption{Comparison of driving-justification quality across baseline methods, the RAG-Driver reference, and our LightRAG-Driver system on BDD-X. The figure reports the directly comparable justification metrics, BLEU-4 and METEOR, and shows the consistent improvement of our approach over prior work.}
+\label{fig:justification_comparison}
+\end{figure*}
+
+Table~\ref{tab:openended} presents the complete results. The ranking is consistent across all metrics and reveals three clear findings:
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Open-ended justification results on 2,459 BDD-X samples (zero-shot DeepSeek-VL-1.3B). Metrics are reported in percentage points and directly compared with RAG-Driver~\textit{(arXiv:2402.10828v3)}. Best results are shown in bold.}
+\label{tab:openended}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Config.} & \textbf{Overall} & \textbf{BLEU-1} & \textbf{ROUGE-L} & \textbf{METEOR} \\
+\midrule
+\texttt{p\_minimal} & 9.41 & 10.24 & 10.80 & 7.75 \\
+\texttt{p\_action\_justification} & 11.80 & 13.00 & 13.71 & 10.04 \\
+\texttt{p\_natural} & 13.57 & 15.64 & 15.85 & 12.76 \\
+\texttt{p\_best\_native} & 13.93 & 15.47 & 16.36 & 12.38 \\
+\texttt{p\_why} & 17.35 & 19.94 & 20.33 & 16.38 \\
+\texttt{p\_why + 2 frames} & 18.17 & 20.75 & 20.98 & 17.17 \\
+\textbf{\texttt{p\_why + 2 frames + RAG}} & \textbf{21.93} & \textbf{25.18} & \textbf{26.36} & \textbf{21.16} \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{enumerate}
+\item \textbf{Prompt sensitivity.} The extremely concise template ``Why {action}?'' significantly outperforms more elaborate instructions. This indicates that compact models benefit from prompts that leave sufficient room for reasoning rather than over-specifying the expected output format.
+\item \textbf{Value of better visual context.} Moving from a single frame to two carefully selected frames yields a consistent improvement.
+\item \textbf{Benefit of retrieval.} Adding the top-3 retrieved examples produces the largest single gain, resulting in the best overall performance (BLEU-1 = 25.18, ROUGE-L = 26.36, METEOR = 21.16).
+\end{enumerate}
+These numbers constitute the first published free-form generation results of any sub-2B model on BDD-X. Numerically, on the directly comparable BLEU-4 and METEOR metrics, our method reaches 18.98 and 21.16, respectively, exceeding the corresponding values reported by DriveGPT4 and the RAG-Driver paper~\textit{(arXiv:2402.10828v3)}. While differences in evaluation protocol and test subset prevent a strictly controlled comparison, the magnitude of the improvement underscores the effectiveness of context engineering on a lightweight model.
+\subsection{Complementary Multiple-Choice Evaluation (BDD-X-MCQ)}
+We also evaluate the same backbone on the BDD-X-MCQ benchmark (1,639 test samples). Table~\ref{tab:mcq_main} summarises the main results.
+\begin{table}[t]
+\centering
+\caption{Results on BDD-X-MCQ (1,639 samples).}
+\label{tab:mcq_main}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Method} & \textbf{Accuracy (\%)} & \textbf{Latency (s)} \\
+\midrule
+Random                                & 25.0           & --    \\
+Zero-shot 1.3B                        & 36.0 $\pm$ 1.2 & 1.1   \\
+Zero-shot + Retrieval + Voting        & 54.0 $\pm$ 1.8 & 3.74  \\
+Fine-tuned (no retrieval)             & 52.3 $\pm$ 1.6 & 1.2   \\
+LLaVA-7B-q4 + Voted Retrieval         & 49.14 $\pm$ 1.9 & 3.20 \\
+DeepSeek-VL-7B zero-shot              & 61.2 $\pm$ 1.7 & 3.80  \\
+\textbf{Proposed 1.3B Hybrid}         & \textbf{70.68 $\pm$ 1.3} & 0.624 s \\
+\bottomrule
+\multicolumn{3}{l}{Per pair; full six-pair voting totals 3.74 s.} \\
+\end{tabular}
+\end{table}
+The full hybrid system (sensor-guided frame selection + retrieval + pairwise majority voting + QLoRA fine-tuning) reaches 70.68% accuracy while using only 2.5 GB of VRAM, outperforming a 4-bit quantized LLaVA-7B model under the identical pipeline.
+\paragraph{Ablation of Frame Selection and Voting.}
+Table~\ref{tab:mcq_ablation} isolates the contribution of the two key design choices. Both sensor-guided selection and pairwise voting provide large gains.
+\begin{table}[t]
+\centering
+\caption{Ablation of frame selection and voting on BDD-X-MCQ (fine-tuned models).}
+\label{tab:mcq_ablation}
+\begin{tabular}{lc}
+\toprule
+\textbf{Configuration} & \textbf{Accuracy (\%)} \\
+\midrule
+4 frames, single pass (uniform)       & 38.0 $\pm$ 1.5 \\
+2 frames + voting (uniform)           & 52.0 $\pm$ 1.7 \\
+2 frames (sensor-guided) + voting     & \textbf{70.68 $\pm$ 1.3} \\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsection{Efficiency}
+The open-ended generation pipeline requires 5.1 GB of VRAM. The multiple-choice single-pair inference is lighter and fits in 2.5 GB of VRAM, running in 0.624 seconds per pair on a consumer GPU. Both configurations remain suitable for edge-oriented platforms, with the MCQ version being particularly attractive for resource-constrained deployment.
+
+\section{Discussion}
+The experimental results highlight a central finding: careful context engineering can allow a compact 1.3B vision-language model to produce high-quality driving justifications that rival or exceed the automatic scores of much larger fine-tuned systems. By combining rule-guided selection of the two most informative frames, a minimal yet effective prompt (``Why {action}?''), and retrieval of the top-3 most similar training examples, the zero-shot DeepSeek-VL-1.3B model achieves BLEU-1 of 25.18, ROUGE-L of 26.36 and METEOR of 21.16. These numbers surpass the previously published justification results of both DriveGPT4 and RAG-Driver~\textit{(arXiv:2402.10828v3)}, demonstrating that the quality of the visual and textual context supplied to the model can be more decisive than raw parameter count.
+The strong sensitivity of the 1.3B model to prompt formulation further underscores this point. Elaborate instructions consistently underperformed the concise ``Why {action}?'' template, suggesting that lightweight models benefit from prompts that leave sufficient space for reasoning rather than over-constraining the output. Adding a second carefully chosen frame and retrieval-augmented examples produced successive, consistent gains, confirming that each component of the context pipeline contributes meaningfully.
+The multiple-choice reformulation (BDD-X-MCQ) serves as a valuable complementary protocol. While free-form metrics remain the primary measure of explanation quality, the MCQ setting provides a fully objective accuracy score and directly supports practical deployment scenarios in which a system must select one justification from a short list of candidates. Under this protocol the same hybrid design reaches 70.68% accuracy while remaining memory-efficient.
+Several limitations remain. Performance is lower on rare action classes, the current retrieval module uses only text (image features of retrieved examples are not fed to the model), and the open-ended pipeline requires 5.1 GB of VRAM. In addition, automatic metrics such as BLEU and METEOR, although standard, do not fully capture visual correctness or human preference. Future work will investigate multimodal retrieval, learned frame selection, light parameter-efficient fine-tuning of the open-ended pipeline, and more comprehensive human evaluation.
+Overall, the results indicate that hybrid rule-guided and retrieval-augmented designs offer a practical route to edge-deployable explainable driving systems, shifting the emphasis from ever-larger models toward smarter use of context.
+\section{Conclusion}
+We have presented LightRAG-Driver, a hybrid rule-guided and retrieval-augmented framework that enables a 1.3B vision-language model to generate high-quality free-form justifications of driving actions. Through systematic context engineering—sensor-guided selection of informative frames, a concise prompt, and retrieval of similar training examples—the zero-shot model achieves strong automatic scores (BLEU-1 = 25.18, ROUGE-L = 26.36, METEOR = 21.16) that exceed previously reported results of larger fine-tuned systems, including the comparable BLEU-4 and METEOR numbers reported in the RAG-Driver reference paper~\textit{(arXiv:2402.10828v3)}.
+As a complementary contribution we introduced BDD-X-MCQ, a multiple-choice reformulation of BDD-X that supports objective evaluation and practical settings requiring selection from a fixed candidate list. On this benchmark the hybrid system reaches 70.68% accuracy at low memory cost.
+Together these results demonstrate that thoughtful design of visual and textual context can make compact vision-language models competitive for explainable driving, offering a viable path toward reliable, edge-deployable systems. Code, models, and the BDD-X-MCQ dataset will be released upon publication.
+
+
+
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

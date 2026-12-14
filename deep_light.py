@@ -181,28 +181,28 @@ for idx, (video_id, video_data) in enumerate(tqdm(test_videos, desc="Testing")):
     placeholders = " ".join(["<image_placeholder>"] * len(frames))
 
     prompt = f"""
-You are an autonomous driving reasoning expert.
+            You are an autonomous driving reasoning expert.
 
-Below are similar examples from the dataset (training examples only):
+            Below are similar examples from the dataset (training examples only):
 
-{example_text}
+            {example_text}
 
-Current Driver Action:
-{action}
+            Current Driver Action:
+            {action}
 
-Driving Frames:
-{placeholders}
+            Driving Frames:
+            {placeholders}
 
-Choose the most likely justification.
+            Choose the most likely justification.
 
-Options:
-A. {options[0]}
-B. {options[1]}
-C. {options[2]}
-D. {options[3]}
+            Options:
+            A. {options[0]}
+            B. {options[1]}
+            C. {options[2]}
+            D. {options[3]}
 
-Answer ONLY A, B, C, or D.
-"""
+            Answer ONLY A, B, C, or D.
+            """
 
     try:
         t0 = time.perf_counter()
@@ -211,17 +211,29 @@ Answer ONLY A, B, C, or D.
         latencies.append(latency)
 
         match = re.search(r"([ABCD])", raw_answer.upper())
-        pred = match.group(1) if match else "UNKNOWN"
-        is_correct = (pred == correct_letter)
+        pred_letter = match.group(1) if match else "UNKNOWN"
+        
+        # Map predicted letter to actual justification text
+        if pred_letter in ["A", "B", "C", "D"]:
+            pred_just = options[ord(pred_letter) - 65]
+        else:
+            pred_just = "UNKNOWN"
+        
+        is_correct = (pred_letter == correct_letter)
+        correct_symbol = "✓" if is_correct else "✗"
+        
         if is_correct:
             correct_count += 1
-        confusion[correct_letter][pred] += 1
+        confusion[correct_letter][pred_letter] += 1
 
         results.append({
             "video_id": video_id,
-            "gt": correct_letter,
-            "pred": pred,
+            "gt_letter": correct_letter,
+            "gt_justification": correct_just,
+            "pred_letter": pred_letter,
+            "pred_justification": pred_just,
             "correct": is_correct,
+            "correct_symbol": correct_symbol,
             "latency": latency,
             "raw_output": raw_answer
         })
@@ -268,13 +280,21 @@ for l in labels:
     print(f"  {l}: P={precision[l]:.2f} R={recall[l]:.2f} F1={f1[l]:.2f}")
 print("="*60)
 
-# Save results
+# Save results (JSON)
 with open(OUTPUT_JSON, "w") as f:
     json.dump(results, f, indent=2)
+
+# Save results (CSV) – now includes model answer (predicted justification), correct answer, and symbol
 with open(OUTPUT_CSV, "w", newline="") as f:
     writer = csv.writer(f)
-    writer.writerow(["video_id", "gt", "pred", "correct", "latency"])
+    writer.writerow(["video_id", "gt_letter", "gt_justification", "pred_letter", 
+                     "pred_justification", "correct", "correct_symbol", "latency"])
     for r in results:
-        writer.writerow([r.get("video_id"), r.get("gt"), r.get("pred"), r.get("correct"), r.get("latency")])
+        if "correct" in r:
+            writer.writerow([r["video_id"], r["gt_letter"], r["gt_justification"],
+                             r["pred_letter"], r["pred_justification"], 
+                             r["correct"], r["correct_symbol"], r["latency"]])
+        else:
+            writer.writerow([r["video_id"], "ERROR", "", "", "", "", "", ""])
 
 print(f"\nResults saved to {OUTPUT_JSON} and {OUTPUT_CSV}")

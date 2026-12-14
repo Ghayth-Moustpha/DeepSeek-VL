@@ -118,13 +118,13 @@ for batch_idx, sample in enumerate(dataloader):
     # --- Build prompt with placeholders ---
     placeholders = " ".join(["<image_placeholder>"] * num_frames)
     prompt = f""" Current Driver Action: {action} 
-Driving Frames: {placeholders}
-Choose the most likely justification.
-A. {options[0]}
-B. {options[1]}
-C. {options[2]}
-D. {options[3]}
-Reply with only the letter (A, B, C or D)."""
+            Driving Frames: {placeholders}
+            Choose the most likely justification.
+            A. {options[0]}
+            B. {options[1]}
+            C. {options[2]}
+            D. {options[3]}
+            Reply with only the letter (A, B, C or D)."""
 
     conversation = [
         {"role": "User", "content": prompt, "images": frame_paths},

@@ -273,9 +273,10 @@ $RECYCLE.BIN/
 *.msm
 *.msp
 *.txz
-
+*bddx_frames
 /deepseek-env
 /dataset
+*frames*
 ##### Xcode.gitignore #####
 # Xcode
 #
