@@ -277,6 +277,30 @@ $RECYCLE.BIN/
 /deepseek-env
 /dataset
 *frames*
+
+# Generated experiment results and logs (keep local, do not commit)
+/log/
+/Experiments_resutls/
+/experiment_output/
+/benchmark_results/
+/paper_output/
+/paper_results/
+/figures/
+/experiments/*.json
+/base_line_1_63%/results.*
+/deepseek_on_BDDX/justification_eval.csv
+/deepseek_on_BDDX/justification_results.json
+/goodresults/test_results_finetuned_80.csv
+/goodresults/test_results_finetuned_80.json
+/results*.csv
+/results*.json
+/results*.jsonl
+/metrics*.json
+/openend*_results*.*
+/test_results_finetuned*.csv
+/test_results_finetuned*.json
+/two_stage_results.*
+/validated_openend_results.*
 ##### Xcode.gitignore #####
 # Xcode
 #
